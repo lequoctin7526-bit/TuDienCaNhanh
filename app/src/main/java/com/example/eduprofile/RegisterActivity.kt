@@ -18,6 +18,7 @@ import com.google.android.material.textfield.TextInputLayout
 
 class RegisterActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
     private lateinit var llBack: View
     private lateinit var tvNavLogin: TextView
 
@@ -43,17 +44,13 @@ class RegisterActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_register)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
         llBack = findViewById(R.id.llBack)
         tvNavLogin = findViewById(R.id.tvNavLogin)
         tilFullname = findViewById(R.id.tilFullname)
@@ -70,7 +67,15 @@ class RegisterActivity : AppCompatActivity() {
         btnRegister = findViewById(R.id.btnRegister)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         llBack.setOnClickListener {
             finish()
         }
@@ -136,6 +141,11 @@ class RegisterActivity : AppCompatActivity() {
             val selectedGoal = if (selectedGoalId != View.NO_ID) {
                 findViewById<Chip>(selectedGoalId)?.text?.toString().orEmpty()
             } else ""
+
+            getSharedPreferences("app_prefs", MODE_PRIVATE)
+                .edit()
+                .putString("CURRENT_ROLE", "USER")
+                .apply()
 
             Toast.makeText(
                 this,

@@ -15,6 +15,8 @@ import androidx.core.view.WindowInsetsCompat
 
 class NotebookActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var btnAddWord: FrameLayout
 
     // Topic Cards
@@ -43,27 +45,21 @@ class NotebookActivity : AppCompatActivity() {
     private lateinit var navAccount: LinearLayout
 
     private var selectedTopic: String? = null
+    private var selectedStatus: String = "ALL" // ALL, NEW, LEARNING, MASTERED
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_notebook)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         btnAddWord = findViewById(R.id.btnAddWord)
 
         topicCardIT = findViewById(R.id.topicCardIT)
@@ -88,80 +84,64 @@ class NotebookActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         btnAddWord.setOnClickListener {
             startActivity(Intent(this, AddWordActivity::class.java))
         }
 
         // Topic Cards selection
-        topicCardIT.setOnClickListener {
-            toggleTopic("IT", topicCardIT)
-        }
-
-        topicCardComm.setOnClickListener {
-            toggleTopic("COMM", topicCardComm)
-        }
-
-        topicCardIELTS.setOnClickListener {
-            toggleTopic("IELTS", topicCardIELTS)
-        }
-
-        topicCardIdioms.setOnClickListener {
-            toggleTopic("IDIOMS", topicCardIdioms)
-        }
+        topicCardIT.setOnClickListener { toggleTopic("IT", topicCardIT) }
+        topicCardComm.setOnClickListener { toggleTopic("COMM", topicCardComm) }
+        topicCardIELTS.setOnClickListener { toggleTopic("IELTS", topicCardIELTS) }
+        topicCardIdioms.setOnClickListener { toggleTopic("IDIOMS", topicCardIdioms) }
 
         // Status Filter Chips
         chipFilterAll.setOnClickListener {
+            selectedStatus = "ALL"
             selectStatusFilter(chipFilterAll)
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.VISIBLE
+            applyFilters()
         }
 
         chipFilterNew.setOnClickListener {
+            selectedStatus = "NEW"
             selectStatusFilter(chipFilterNew)
+            applyFilters()
             Toast.makeText(this, "Chưa có từ mới hôm nay; hãy tra từ để thêm vào sổ tay!", Toast.LENGTH_SHORT).show()
         }
 
         chipFilterLearning.setOnClickListener {
+            selectedStatus = "LEARNING"
             selectStatusFilter(chipFilterLearning)
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.GONE
-            cardVocab3.visibility = View.VISIBLE
+            applyFilters()
         }
 
         chipFilterMastered.setOnClickListener {
+            selectedStatus = "MASTERED"
             selectStatusFilter(chipFilterMastered)
-            cardVocab1.visibility = View.GONE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.GONE
+            applyFilters()
         }
 
         // Vocab cards clicks -> Open WordDetailActivity
-        cardVocab1.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Serendipity")
-            }
-            startActivity(intent)
-        }
-
-        cardVocab2.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Resilient")
-            }
-            startActivity(intent)
-        }
-
-        cardVocab3.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Idempotent")
-            }
-            startActivity(intent)
-        }
+        cardVocab1.setOnClickListener { openWordDetail("Serendipity") }
+        cardVocab2.setOnClickListener { openWordDetail("Resilient") }
+        cardVocab3.setOnClickListener { openWordDetail("Idempotent") }
 
         // Bottom Navigation
         navHome.setOnClickListener {
-            startActivity(Intent(this, HomeActivity::class.java))
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            startActivity(intent)
             finish()
         }
 
@@ -171,20 +151,30 @@ class NotebookActivity : AppCompatActivity() {
         }
 
         navNotebook.setOnClickListener {
-            // Already in notebook
+            Toast.makeText(this, "Đang ở màn hình Sổ tay cá nhân", Toast.LENGTH_SHORT).show()
         }
 
         navSRS.setOnClickListener {
             startActivity(Intent(this, FlashcardActivity::class.java))
+            finish()
         }
 
         navStats.setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
+            finish()
         }
 
         navAccount.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
+            finish()
         }
+    }
+
+    private fun openWordDetail(word: String) {
+        val intent = Intent(this, WordDetailActivity::class.java).apply {
+            putExtra("EXTRA_WORD", word)
+        }
+        startActivity(intent)
     }
 
     private fun toggleTopic(topicKey: String, clickedCard: LinearLayout) {
@@ -192,9 +182,6 @@ class NotebookActivity : AppCompatActivity() {
         if (selectedTopic == topicKey) {
             selectedTopic = null
             topicCards.forEach { it.setBackgroundResource(R.drawable.bg_topic_card) }
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.VISIBLE
             Toast.makeText(this, "Hiển thị tất cả chủ đề", Toast.LENGTH_SHORT).show()
         } else {
             selectedTopic = topicKey
@@ -206,27 +193,32 @@ class NotebookActivity : AppCompatActivity() {
                 }
             }
 
-            when (topicKey) {
-                "IT" -> {
-                    cardVocab1.visibility = View.GONE
-                    cardVocab2.visibility = View.VISIBLE
-                    cardVocab3.visibility = View.VISIBLE
-                    Toast.makeText(this, "Bộ sưu tập: Chuyên ngành IT (2 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "IELTS" -> {
-                    cardVocab1.visibility = View.VISIBLE
-                    cardVocab2.visibility = View.GONE
-                    cardVocab3.visibility = View.GONE
-                    Toast.makeText(this, "Bộ sưu tập: IELTS Reading & Academic (2 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "COMM" -> {
-                    Toast.makeText(this, "Bộ sưu tập: Giao tiếp hàng ngày (3 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "IDIOMS" -> {
-                    Toast.makeText(this, "Bộ sưu tập: Idioms & Phrasal Verbs (1 từ)", Toast.LENGTH_SHORT).show()
-                }
+            val toastMsg = when (topicKey) {
+                "IT" -> "Bộ sưu tập: Chuyên ngành IT (2 từ)"
+                "IELTS" -> "Bộ sưu tập: IELTS Reading & Academic (1 từ)"
+                "COMM" -> "Bộ sưu tập: Giao tiếp hàng ngày (3 từ)"
+                else -> "Bộ sưu tập: Idioms & Phrasal Verbs (1 từ)"
             }
+            Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show()
         }
+        applyFilters()
+    }
+
+    private fun applyFilters() {
+        // cardVocab1: Serendipity -> IELTS, LEARNING
+        // cardVocab2: Resilient -> IT, MASTERED
+        // cardVocab3: Idempotent -> IT, LEARNING
+        val show1Topic = selectedTopic == null || selectedTopic == "IELTS" || selectedTopic == "COMM"
+        val show2Topic = selectedTopic == null || selectedTopic == "IT" || selectedTopic == "COMM"
+        val show3Topic = selectedTopic == null || selectedTopic == "IT" || selectedTopic == "COMM" || selectedTopic == "IDIOMS"
+
+        val show1Status = selectedStatus == "ALL" || selectedStatus == "LEARNING"
+        val show2Status = selectedStatus == "ALL" || selectedStatus == "MASTERED"
+        val show3Status = selectedStatus == "ALL" || selectedStatus == "LEARNING"
+
+        cardVocab1.visibility = if (show1Topic && show1Status) View.VISIBLE else View.GONE
+        cardVocab2.visibility = if (show2Topic && show2Status) View.VISIBLE else View.GONE
+        cardVocab3.visibility = if (show3Topic && show3Status) View.VISIBLE else View.GONE
     }
 
     private fun selectStatusFilter(activeChip: TextView) {

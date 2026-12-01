@@ -159,6 +159,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var isTtsReady = false
 
     // Views
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var scrollContainer: NestedScrollView
     private lateinit var btnBack: LinearLayout
     private lateinit var btnFolderSelect: LinearLayout
@@ -189,6 +191,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvExample1En: TextView
     private lateinit var tvExample1Vi: TextView
     private lateinit var btnPlayEx1: ImageView
+    private var example2Container: View? = null
     private lateinit var tvExample2En: TextView
     private lateinit var tvExample2Vi: TextView
     private lateinit var btnPlayEx2: ImageView
@@ -212,28 +215,18 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         enableEdgeToEdge()
         setContentView(R.layout.activity_word_detail)
 
+        setControl()
         setupWindowInsets()
-        initViews()
         resolveWordData()
         bindData()
-        setupListeners()
+        setEvent()
 
         tts = TextToSpeech(this, this)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainWordDetail)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            scrollContainer.setPadding(0, systemBars.top, 0, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
-
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainWordDetail)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         scrollContainer = findViewById(R.id.scrollContainer)
         btnBack = findViewById(R.id.btnBack)
         btnFolderSelect = findViewById(R.id.btnFolderSelect)
@@ -267,6 +260,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvExample2En = findViewById(R.id.tvExample2En)
         tvExample2Vi = findViewById(R.id.tvExample2Vi)
         btnPlayEx2 = findViewById(R.id.btnPlayEx2)
+        example2Container = tvExample2En.parent?.parent as? View
 
         containerSynonyms = findViewById(R.id.containerSynonyms)
         containerAntonyms = findViewById(R.id.containerAntonyms)
@@ -280,6 +274,17 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navSRS = findViewById(R.id.navSRS)
         navStats = findViewById(R.id.navStats)
         navAccount = findViewById(R.id.navAccount)
+    }
+
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
     }
 
     private fun resolveWordData() {
@@ -309,8 +314,11 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tvExample1Vi.text = currentWord.examples[0].vi
         }
         if (currentWord.examples.size > 1) {
+            example2Container?.visibility = View.VISIBLE
             tvExample2En.text = currentWord.examples[1].en
             tvExample2Vi.text = currentWord.examples[1].vi
+        } else {
+            example2Container?.visibility = View.GONE
         }
 
         // Synonyms
@@ -387,7 +395,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvGrammarNote.text = currentWord.grammarNote
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
         // Favorite Toggle
@@ -437,7 +445,9 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Bottom Navigation
         navHome.setOnClickListener {
-            startActivity(Intent(this, HomeActivity::class.java))
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            startActivity(intent)
             finish()
         }
         navLookup.setOnClickListener {
@@ -507,8 +517,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
-            isTtsReady = true
+            val result = tts?.setLanguage(Locale.US)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 

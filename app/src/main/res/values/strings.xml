@@ -76,7 +76,7 @@
     <!-- Stats -->
     <string name="label_daily_target">Mục tiêu hôm nay</string>
     <string name="val_daily_target">14/20\ntừ</string>
-    <string name="val_percent_done">70% hoàn thành</string>
+    <string name="val_percent_done" formatted="false">70% hoàn thành</string>
 
     <string name="val_streak_days">18 ngày streak</string>
     <string name="val_xp_accumulated">⭐ 1,420 XP tích lũy</string>

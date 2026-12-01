@@ -1,7 +1,6 @@
 package com.example.eduprofile
 
 import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -26,6 +25,11 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import java.util.Locale
 
 class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+
+    // Containers
+    private lateinit var mainRoot: View
+    private lateinit var scrollContainer: View
+    private lateinit var bottomNavContainer: LinearLayout
 
     // Header
     private lateinit var tvProfileTitle: TextView
@@ -74,31 +78,18 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         enableEdgeToEdge()
         setContentView(R.layout.activity_profile)
 
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
+        setEvent()
 
         tts = TextToSpeech(this, this)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainProfile)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            findViewById<View>(R.id.scrollContainer).setPadding(
-                0,
-                systemBars.top,
-                0,
-                0
-            )
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainProfile)
+        scrollContainer = findViewById(R.id.scrollContainer)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
 
-    private fun initViews() {
         tvProfileTitle = findViewById(R.id.tvProfileTitle)
         tvProfileSubtitle = findViewById(R.id.tvProfileSubtitle)
         btnTopMenu = findViewById(R.id.btnTopMenu)
@@ -131,10 +122,23 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         // Top Menu Button -> MenuActivity
         btnTopMenu.setOnClickListener {
             startActivity(Intent(this, MenuActivity::class.java))
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.slide_in_left, R.anim.stay)
         }
 
         // Profile Avatar Tap
@@ -150,16 +154,17 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Sync Now Button
         btnSyncNow.setOnClickListener {
-            val rotate = ObjectAnimator.ofFloat(btnSyncNow, "rotation", 0f, 360f).apply {
+            ObjectAnimator.ofFloat(btnSyncNow, "rotation", 0f, 360f).apply {
                 duration = 600
                 interpolator = AccelerateDecelerateInterpolator()
+                start()
             }
-            rotate.start()
 
             tvSyncStatus.text = "🔄 Đang đồng bộ dữ liệu..."
             btnSyncNow.isEnabled = false
 
             handler.postDelayed({
+                if (isFinishing || isDestroyed) return@postDelayed
                 tvSyncStatus.text = "☁ Vừa xong (SQLite ↔ Cloud)"
                 btnSyncNow.isEnabled = true
                 Toast.makeText(this, "✅ Đã đồng bộ 8 từ vựng với Cloud thành công!", Toast.LENGTH_SHORT).show()
@@ -312,10 +317,13 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         builder.setView(layout)
         builder.setPositiveButton("Cập nhật") { _, _ ->
+            val oldP = etOldPass.text.toString().trim()
             val newP = etNewPass.text.toString().trim()
             val confirmP = etConfirmPass.text.toString().trim()
-            if (newP.isEmpty() || confirmP.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập mật khẩu mới", Toast.LENGTH_SHORT).show()
+            if (oldP.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập mật khẩu hiện tại", Toast.LENGTH_SHORT).show()
+            } else if (newP.length < 6) {
+                Toast.makeText(this, "Mật khẩu mới phải có tối thiểu 6 ký tự", Toast.LENGTH_SHORT).show()
             } else if (newP != confirmP) {
                 Toast.makeText(this, "Mật khẩu xác nhận không khớp", Toast.LENGTH_SHORT).show()
             } else {
@@ -343,12 +351,13 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            isTtsReady = true
-            tts?.language = Locale.US
+            val result = tts?.setLanguage(Locale.US)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()

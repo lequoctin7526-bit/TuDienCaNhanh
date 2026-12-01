@@ -3,8 +3,8 @@ package com.example.eduprofile
 import android.content.Intent
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.view.View
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -14,12 +14,14 @@ import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
 class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    private lateinit var mainRoot: View
     private lateinit var btnBack: FrameLayout
     private lateinit var btnSaveTop: TextView
     private lateinit var btnSubmitWord: AppCompatButton
@@ -57,30 +59,29 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var cardTopicIELTS: LinearLayout
     private lateinit var cardTopicIdioms: LinearLayout
 
+    private lateinit var cbContributeSystem: MaterialCheckBox
+
     private var selectedPos = "Danh từ"
     private var selectedLevel = "C1 - C2"
     private var selectedTopic = "IELTS Academic"
 
     private var tts: TextToSpeech? = null
+    private var isTtsReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_add_word)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        setControl()
+        setupWindowInsets()
+        setEvent()
 
         tts = TextToSpeech(this, this)
-
-        initViews()
-        setupListeners()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
         btnBack = findViewById(R.id.btnBack)
         btnSaveTop = findViewById(R.id.btnSaveTop)
         btnSubmitWord = findViewById(R.id.btnSubmitWord)
@@ -112,9 +113,19 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         cardTopicComm = findViewById(R.id.cardTopicComm)
         cardTopicIELTS = findViewById(R.id.cardTopicIELTS)
         cardTopicIdioms = findViewById(R.id.cardTopicIdioms)
+
+        cbContributeSystem = findViewById(R.id.cbContributeSystem)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         btnBack.setOnClickListener {
             finish()
         }
@@ -122,7 +133,12 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnSpeakWord.setOnClickListener {
             val text = etWord.text?.toString()?.trim()
             if (!text.isNullOrEmpty()) {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AddWordTTS")
+                if (isTtsReady && tts != null) {
+                    tts?.language = Locale.US
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AddWordTTS")
+                } else {
+                    Toast.makeText(this, "Phát âm: $text", Toast.LENGTH_SHORT).show()
+                }
             } else {
                 Toast.makeText(this, "Nhập từ vựng tiếng Anh để nghe phát âm", Toast.LENGTH_SHORT).show()
             }
@@ -220,7 +236,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        val isContributed = findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cbContributeSystem)?.isChecked ?: true
+        val isContributed = cbContributeSystem.isChecked
 
         val resultIntent = Intent().apply {
             putExtra("WORD", word)
@@ -247,7 +263,8 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            val result = tts?.setLanguage(Locale.US)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 

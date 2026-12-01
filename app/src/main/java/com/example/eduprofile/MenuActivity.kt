@@ -19,6 +19,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 
 class MenuActivity : AppCompatActivity() {
 
+    private lateinit var menuRoot: View
     private lateinit var drawerContainer: LinearLayout
     private lateinit var menuScrollView: NestedScrollView
     private lateinit var viewDismissBackdrop: View
@@ -57,21 +58,14 @@ class MenuActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_menu)
 
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
-        setupBackHandler()
+        syncInitialSwitchStates()
+        setEvent()
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.menuRoot)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            menuScrollView.setPadding(0, systemBars.top, 0, systemBars.bottom)
-            insets
-        }
-    }
-
-    private fun initViews() {
+    private fun setControl() {
+        menuRoot = findViewById(R.id.menuRoot)
         drawerContainer = findViewById(R.id.drawerContainer)
         menuScrollView = findViewById(R.id.menuScrollView)
         viewDismissBackdrop = findViewById(R.id.viewDismissBackdrop)
@@ -102,7 +96,19 @@ class MenuActivity : AppCompatActivity() {
         tvMenuProjectLink = findViewById(R.id.tvMenuProjectLink)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(menuRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            menuScrollView.setPadding(0, systemBars.top, 0, systemBars.bottom)
+            insets
+        }
+    }
+
+    private fun syncInitialSwitchStates() {
+        switchDarkMode.isChecked = AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_YES
+    }
+
+    private fun setEvent() {
         // Close menu
         btnMenuClose.setOnClickListener {
             closeMenuWithAnimation()
@@ -129,7 +135,8 @@ class MenuActivity : AppCompatActivity() {
         }
 
         menuItemStats.setOnClickListener {
-            Toast.makeText(this, "Phân tích & Tiến độ học: 70% hoàn thành hôm nay", Toast.LENGTH_SHORT).show()
+            closeMenuWithAnimation()
+            startActivity(Intent(this, StatsActivity::class.java))
         }
 
         // Section 2: Quản lý dữ liệu & Cài đặt
@@ -199,9 +206,7 @@ class MenuActivity : AppCompatActivity() {
         tvMenuProjectLink.setOnClickListener {
             Toast.makeText(this, "Cassavas Lexicon - Đồ Án Mobile v2.5", Toast.LENGTH_SHORT).show()
         }
-    }
 
-    private fun setupBackHandler() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 closeMenuWithAnimation()

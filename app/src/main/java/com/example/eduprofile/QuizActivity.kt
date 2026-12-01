@@ -1,7 +1,5 @@
 package com.example.eduprofile
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
@@ -35,6 +33,8 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     )
 
     // Header Views
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var tvHeaderTitle: TextView
     private lateinit var tvHeaderSubtitle: TextView
     private lateinit var tabModeFlashcard: LinearLayout
@@ -89,29 +89,20 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         enableEdgeToEdge()
         setContentView(R.layout.activity_quiz)
 
+        setControl()
         setupWindowInsets()
-        initViews()
         initData()
-        setupListeners()
+        setEvent()
 
         tts = TextToSpeech(this, this)
 
         loadQuestion(currentIndex)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainQuiz)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainQuiz)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
 
-    private fun initViews() {
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle)
         tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle)
         tabModeFlashcard = findViewById(R.id.tabModeFlashcard)
@@ -145,6 +136,17 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navSRS = findViewById(R.id.navSRS)
         navStats = findViewById(R.id.navStats)
         navAccount = findViewById(R.id.navAccount)
+    }
+
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
     }
 
     private fun initData() {
@@ -277,13 +279,14 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 )
             )
         )
+
+        progressBarSession.max = questionList.size
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         // Mode Switcher: Click on Flashcard 3D -> launch FlashcardActivity
         tabModeFlashcard.setOnClickListener {
-            val intent = Intent(this, FlashcardActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, FlashcardActivity::class.java))
             finish()
         }
 
@@ -329,10 +332,12 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         navLookup.setOnClickListener {
             startActivity(Intent(this, LookupActivity::class.java))
+            finish()
         }
 
         navNotebook.setOnClickListener {
             startActivity(Intent(this, NotebookActivity::class.java))
+            finish()
         }
 
         navSRS.setOnClickListener {
@@ -384,6 +389,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Smooth entry animation for options
         val optionLayouts = listOf(layoutOption1, layoutOption2, layoutOption3, layoutOption4)
         optionLayouts.forEachIndexed { i, layout ->
+            layout.animate().cancel()
             layout.alpha = 0f
             layout.translationY = 24f
             layout.animate()
@@ -394,12 +400,11 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .start()
         }
 
-        // Optional: Speak word upon question appearance
         speakCurrentWord()
     }
 
     private fun onOptionSelected(selectedIndex: Int) {
-        if (isAnswerSelected) return
+        if (isAnswerSelected || currentIndex !in questionList.indices) return
         isAnswerSelected = true
 
         val q = questionList[currentIndex]
@@ -427,12 +432,12 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             Toast.makeText(this, "Chính xác! +10 XP 🎉", Toast.LENGTH_SHORT).show()
 
-            // Next question after 1200ms
             handler.postDelayed({
-                currentIndex++
-                loadQuestion(currentIndex)
+                if (!isFinishing && !isDestroyed) {
+                    currentIndex++
+                    loadQuestion(currentIndex)
+                }
             }, 1200)
-
         } else {
             // Wrong Style
             optionLayouts[selectedIndex].setBackgroundResource(R.drawable.bg_option_item_wrong)
@@ -451,10 +456,11 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             Toast.makeText(this, "Chưa chính xác! Hãy ghi nhớ đáp án đúng nhé", Toast.LENGTH_SHORT).show()
 
-            // Next question after 1800ms
             handler.postDelayed({
-                currentIndex++
-                loadQuestion(currentIndex)
+                if (!isFinishing && !isDestroyed) {
+                    currentIndex++
+                    loadQuestion(currentIndex)
+                }
             }, 1800)
         }
     }
@@ -487,12 +493,14 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showCompletionScreen() {
         cardQuizContainer.visibility = View.GONE
+        cardCompletion.animate().cancel()
         cardCompletion.visibility = View.VISIBLE
         cardCompletion.alpha = 0f
         cardCompletion.scaleX = 0.9f
         cardCompletion.scaleY = 0.9f
 
         cardCompletion.animate()
+            .setListener(null)
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)
@@ -504,32 +512,33 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val total = questionList.size
         val percent = if (total > 0) (correctCount * 100) / total else 0
         tvFinalAccuracy.text = "$correctCount/$total ($percent%)"
-        tvHeaderSubtitle.text = "Đã hoàn thành toàn bộ 8 câu hỏi trắc nghiệm"
+        tvHeaderSubtitle.text = "Đã hoàn thành toàn bộ ${questionList.size} câu hỏi trắc nghiệm"
     }
 
     private fun restartQuiz() {
+        handler.removeCallbacksAndMessages(null)
         currentIndex = 0
         scoreXP = 0
         correctCount = 0
         updateScoreDisplay(animated = false)
 
         cardCompletion.animate()
+            .setListener(null)
             .alpha(0f)
             .scaleX(0.9f)
             .scaleY(0.9f)
             .setDuration(250)
-            .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    cardCompletion.visibility = View.GONE
-                    cardQuizContainer.visibility = View.VISIBLE
-                    loadQuestion(currentIndex)
-                }
-            })
+            .withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                cardCompletion.visibility = View.GONE
+                cardQuizContainer.visibility = View.VISIBLE
+                loadQuestion(currentIndex)
+            }
             .start()
     }
 
     private fun speakCurrentWord() {
-        if (!isTtsReady || currentIndex >= questionList.size) return
+        if (!isTtsReady || currentIndex !in questionList.indices) return
         val word = questionList[currentIndex].word
         tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "QuizWord_${System.currentTimeMillis()}")
     }
@@ -545,6 +554,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        cardCompletion.animate().cancel()
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()

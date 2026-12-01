@@ -15,9 +15,12 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.cardview.widget.CardView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.Locale
 
 class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
@@ -40,6 +43,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     )
 
     // Views - Header & Progress
+    private lateinit var mainRoot: View
     private lateinit var btnBack: FrameLayout
     private lateinit var btnShuffle: FrameLayout
     private lateinit var tabModeFlashcard: LinearLayout
@@ -95,11 +99,13 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_flashcard)
 
         initData()
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
         setupCameraDistance()
 
         // Khởi tạo TextToSpeech
@@ -285,7 +291,8 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         )
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainFlashcard)
         btnBack = findViewById(R.id.btnBack)
         btnShuffle = findViewById(R.id.btnShuffle)
         tabModeFlashcard = findViewById(R.id.tabModeFlashcard)
@@ -330,18 +337,24 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnRestartSession = findViewById(R.id.btnRestartSession)
         btnBackHome = findViewById(R.id.btnBackHome)
 
-        // Configure progress bar
         progressBarSession.max = flashcardList.size
     }
 
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+
     private fun setupCameraDistance() {
-        // Tăng camera distance để góc xoay 3D có độ sâu tự nhiên, không bị biến dạng hình học
         val scale = resources.displayMetrics.density
         cardFront.cameraDistance = 8000f * scale
         cardBack.cameraDistance = 8000f * scale
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
         tabModeFlashcard.setOnClickListener {
@@ -349,16 +362,14 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         tabModeQuiz.setOnClickListener {
-            val intent = Intent(this, QuizActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, QuizActivity::class.java))
             finish()
         }
 
         btnShuffle.setOnClickListener {
+            if (isAnimating) return@setOnClickListener
             flashcardList.shuffle()
-            currentIndex = 0
-            isFlipped = false
-            showCard(currentIndex)
+            resetToActiveDeck()
             Toast.makeText(this, "Đã xáo trộn thứ tự các thẻ Flashcard 3D!", Toast.LENGTH_SHORT).show()
         }
 
@@ -368,17 +379,20 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Loa phát âm TextToSpeech
         btnSpeakFront.setOnClickListener {
-            val item = flashcardList[currentIndex]
-            speakWord(item.word)
+            if (currentIndex in flashcardList.indices) {
+                speakWord(flashcardList[currentIndex].word)
+            }
         }
 
         btnSpeakBack.setOnClickListener {
-            val item = flashcardList[currentIndex]
-            speakWord(item.word)
+            if (currentIndex in flashcardList.indices) {
+                speakWord(flashcardList[currentIndex].word)
+            }
         }
 
         // Đánh dấu Bookmark
         btnBookmarkFront.setOnClickListener {
+            if (currentIndex !in flashcardList.indices) return@setOnClickListener
             val item = flashcardList[currentIndex]
             item.isBookmarked = !item.isBookmarked
             updateBookmarkIcon(item.isBookmarked)
@@ -394,18 +408,22 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Màn hình hoàn thành
         btnRestartSession.setOnClickListener {
-            currentIndex = 0
-            isFlipped = false
-            cardCompletion.visibility = View.GONE
-            cardContainer.visibility = View.VISIBLE
-            ratingPrompt.visibility = View.VISIBLE
-            layoutRatingSection.visibility = View.VISIBLE
-            showCard(currentIndex)
+            resetToActiveDeck()
         }
 
         btnBackHome.setOnClickListener {
             finish()
         }
+    }
+
+    private fun resetToActiveDeck() {
+        currentIndex = 0
+        isFlipped = false
+        cardCompletion.visibility = View.GONE
+        cardContainer.visibility = View.VISIBLE
+        ratingPrompt.visibility = View.VISIBLE
+        layoutRatingSection.visibility = View.VISIBLE
+        showCard(currentIndex)
     }
 
     /**
@@ -424,6 +442,9 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Đặt lại mặt trước hiển thị
         isFlipped = false
+        cardFront.animate().cancel()
+        cardBack.animate().cancel()
+
         cardFront.visibility = View.VISIBLE
         cardFront.alpha = 1f
         cardFront.rotationY = 0f
@@ -478,6 +499,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             animFrontOut.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
+                    if (isFinishing || isDestroyed) return
                     cardFront.visibility = View.GONE
                     cardBack.visibility = View.VISIBLE
                     cardBack.rotationY = -90f
@@ -496,7 +518,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             })
             animFrontOut.start()
-
         } else {
             // LẬT TỪ SAU TRỞ LẠI TRƯỚC
             val animBackOut = ObjectAnimator.ofFloat(cardBack, "rotationY", 0f, 90f).apply {
@@ -506,6 +527,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             animBackOut.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
+                    if (isFinishing || isDestroyed) return
                     cardBack.visibility = View.GONE
                     cardFront.visibility = View.VISIBLE
                     cardFront.rotationY = -90f
@@ -531,48 +553,49 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      * Xử lý đánh giá theo thuật toán Spaced Repetition SM-2
      */
     private fun handleRating(ratingScore: Int, intervalDays: Int) {
-        if (isAnimating) return
+        if (isAnimating || currentIndex !in flashcardList.indices) return
 
         val currentItem = flashcardList[currentIndex]
         currentItem.repetitions += 1
         currentItem.intervalDays = intervalDays
 
-        // Cập nhật hệ số EF (Ease Factor) theo công thức SM-2: EF' = EF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
+        // Cập nhật hệ số EF (Ease Factor) theo công thức SM-2
         val q = ratingScore
         val newEf = currentItem.easeFactor + (0.1f - (5 - q) * (0.08f + (5 - q) * 0.02f))
         currentItem.easeFactor = maxOf(1.3f, newEf)
 
         val activeCard = if (isFlipped) cardBack else cardFront
 
-        // Hiệu ứng trượt thẻ ra ngoài (Slide Out) sang trái
         isAnimating = true
         activeCard.animate()
+            .setListener(null)
             .translationX(-500f)
             .alpha(0f)
             .setDuration(200L)
-            .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    activeCard.translationX = 0f
-                    activeCard.alpha = 1f
-                    isAnimating = false
+            .withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                activeCard.translationX = 0f
+                activeCard.alpha = 1f
 
-                    currentIndex++
-                    if (currentIndex < flashcardList.size) {
-                        showCard(currentIndex)
-                        // Hiệu ứng thẻ mới trượt vào từ phải
-                        cardFront.translationX = 500f
-                        cardFront.alpha = 0f
-                        cardFront.animate()
-                            .translationX(0f)
-                            .alpha(1f)
-                            .setDuration(220L)
-                            .start()
-                    } else {
-                        // Đã hoàn thành toàn bộ hàng đợi ôn tập hôm nay
-                        showCompletionState()
-                    }
+                currentIndex++
+                if (currentIndex < flashcardList.size) {
+                    showCard(currentIndex)
+                    cardFront.translationX = 500f
+                    cardFront.alpha = 0f
+                    cardFront.animate()
+                        .setListener(null)
+                        .translationX(0f)
+                        .alpha(1f)
+                        .setDuration(220L)
+                        .withEndAction {
+                            isAnimating = false
+                        }
+                        .start()
+                } else {
+                    isAnimating = false
+                    showCompletionState()
                 }
-            })
+            }
             .start()
     }
 
@@ -595,6 +618,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      */
     private fun speakWord(word: String) {
         if (isTtsReady && tts != null) {
+            tts?.language = Locale.US
             tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "FlashcardTTS")
         } else {
             Toast.makeText(this, "Đang phát âm: $word", Toast.LENGTH_SHORT).show()
@@ -609,10 +633,10 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
-        if (tts != null) {
-            tts?.stop()
-            tts?.shutdown()
-        }
+        cardFront.animate().cancel()
+        cardBack.animate().cancel()
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }

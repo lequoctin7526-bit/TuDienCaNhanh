@@ -21,6 +21,11 @@ import androidx.core.view.WindowInsetsCompat
 
 class StatsActivity : AppCompatActivity() {
 
+    // Containers
+    private lateinit var mainRoot: View
+    private lateinit var scrollContainer: View
+    private lateinit var bottomNavContainer: LinearLayout
+
     // Header
     private lateinit var tvHeaderTitle: TextView
     private lateinit var tvHeaderSubtitle: TextView
@@ -74,6 +79,10 @@ class StatsActivity : AppCompatActivity() {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
+    // Animators
+    private var daysAnimator: ValueAnimator? = null
+    private var flamePulseAnimator: ObjectAnimator? = null
+
     // Data Stats Mock
     private val streakDays = 18
     private val streakRecord = 24
@@ -99,31 +108,18 @@ class StatsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_stats)
 
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
         bindData()
+        setEvent()
         startAnimations()
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainStats)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            findViewById<View>(R.id.scrollContainer).setPadding(
-                0,
-                systemBars.top,
-                0,
-                0
-            )
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainStats)
+        scrollContainer = findViewById(R.id.scrollContainer)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
 
-    private fun initViews() {
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle)
         tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle)
 
@@ -174,6 +170,17 @@ class StatsActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
     private fun bindData() {
         // 1. Streak
         tvStreakDays.text = "$streakDays Ngày"
@@ -191,7 +198,7 @@ class StatsActivity : AppCompatActivity() {
         tvWeeklyTotal.text = "Tổng: 112 từ"
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         // Streak Card Tap
         cardStreak.setOnClickListener {
             Toast.makeText(
@@ -218,6 +225,7 @@ class StatsActivity : AppCompatActivity() {
 
         cols.forEachIndexed { index, col ->
             col.setOnClickListener {
+                if (index !in weeklyCounts.indices) return@setOnClickListener
                 val dayData = weeklyCounts[index]
                 Toast.makeText(
                     this,
@@ -227,15 +235,15 @@ class StatsActivity : AppCompatActivity() {
 
                 // Bounce animation on clicked bar
                 val bounceBar = bars[index]
-                val scaleUp = ObjectAnimator.ofPropertyValuesHolder(
+                ObjectAnimator.ofPropertyValuesHolder(
                     bounceBar,
                     PropertyValuesHolder.ofFloat("scaleY", 1f, 1.15f, 1f),
                     PropertyValuesHolder.ofFloat("scaleX", 1f, 1.15f, 1f)
                 ).apply {
                     duration = 300
                     interpolator = OvershootInterpolator()
+                    start()
                 }
-                scaleUp.start()
             }
         }
 
@@ -274,16 +282,17 @@ class StatsActivity : AppCompatActivity() {
 
     private fun startAnimations() {
         // 1. Animated Days Counter (0 -> streakDays)
-        val daysAnimator = ValueAnimator.ofInt(0, streakDays)
-        daysAnimator.duration = 800
-        daysAnimator.interpolator = AccelerateDecelerateInterpolator()
-        daysAnimator.addUpdateListener { anim ->
-            tvStreakDays.text = "${anim.animatedValue} Ngày"
+        daysAnimator = ValueAnimator.ofInt(0, streakDays).apply {
+            duration = 800
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                tvStreakDays.text = "${anim.animatedValue} Ngày"
+            }
+            start()
         }
-        daysAnimator.start()
 
         // 2. Flame Pulse Animation
-        val flamePulse = ObjectAnimator.ofPropertyValuesHolder(
+        flamePulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
             flameContainer,
             PropertyValuesHolder.ofFloat("scaleX", 1f, 1.12f, 1f),
             PropertyValuesHolder.ofFloat("scaleY", 1f, 1.12f, 1f)
@@ -291,19 +300,25 @@ class StatsActivity : AppCompatActivity() {
             duration = 1200
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
+            start()
         }
-        flamePulse.start()
 
         // 3. Chart Bars Grow-up Animation
         val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
         bars.forEachIndexed { i, bar ->
             bar.pivotY = 105f * resources.displayMetrics.density
-            val growAnim = ObjectAnimator.ofFloat(bar, "scaleY", 0f, 1f).apply {
+            ObjectAnimator.ofFloat(bar, "scaleY", 0f, 1f).apply {
                 duration = 600 + (i * 70L)
                 interpolator = OvershootInterpolator(1.2f)
+                start()
             }
-            growAnim.start()
         }
+    }
+
+    override fun onDestroy() {
+        daysAnimator?.cancel()
+        flamePulseAnimator?.cancel()
+        super.onDestroy()
     }
 }
 

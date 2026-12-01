@@ -1,12 +1,10 @@
 package com.example.eduprofile
 
-import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -22,6 +20,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class AdminCmsActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var scrollContainer: NestedScrollView
     private lateinit var btnAdminExit: FrameLayout
 
@@ -61,6 +61,7 @@ class AdminCmsActivity : AppCompatActivity() {
     private lateinit var cardUser2: LinearLayout
     private lateinit var cardUser3: LinearLayout
     private lateinit var tvUser1Status: TextView
+    private var tvUser3Status: TextView? = null
     private lateinit var btnChangeRoleUser1: TextView
     private lateinit var btnToggleBlockUser1: TextView
     private lateinit var btnChangeRoleUser2: TextView
@@ -87,7 +88,6 @@ class AdminCmsActivity : AppCompatActivity() {
     private var pendingWordCount = 3
     private var errorReportCount = 2
     private var isUser1Blocked = false
-    private var isUser2Blocked = false
     private var isUser3Blocked = false
     private var currentTab = 0 // 0: Pending, 1: Users, 2: Packs & Issues
 
@@ -96,26 +96,15 @@ class AdminCmsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_admin_cms)
 
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
-        setupSearch()
+        setEvent()
         switchTab(0)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainAdminCms)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            scrollContainer.setPadding(0, systemBars.top, 0, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
-
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainAdminCms)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         scrollContainer = findViewById(R.id.scrollContainer)
         btnAdminExit = findViewById(R.id.btnAdminExit)
 
@@ -151,6 +140,7 @@ class AdminCmsActivity : AppCompatActivity() {
         cardUser2 = findViewById(R.id.cardUser2)
         cardUser3 = findViewById(R.id.cardUser3)
         tvUser1Status = findViewById(R.id.tvUser1Status)
+        tvUser3Status = (cardUser3.getChildAt(0) as? LinearLayout)?.getChildAt(3) as? TextView
         btnChangeRoleUser1 = findViewById(R.id.btnChangeRoleUser1)
         btnToggleBlockUser1 = findViewById(R.id.btnToggleBlockUser1)
         btnChangeRoleUser2 = findViewById(R.id.btnChangeRoleUser2)
@@ -172,7 +162,18 @@ class AdminCmsActivity : AppCompatActivity() {
         navAdmin = findViewById(R.id.navAdmin)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         // Exit
         btnAdminExit.setOnClickListener {
             finish()
@@ -188,7 +189,8 @@ class AdminCmsActivity : AppCompatActivity() {
         cardKpiReports.setOnClickListener {
             switchTab(2)
             scrollContainer.post {
-                scrollContainer.smoothScrollTo(0, tvHeaderIssuesSection.top)
+                val targetY = layoutContentPacksIssues.top + tvHeaderIssuesSection.top
+                scrollContainer.smoothScrollTo(0, targetY)
             }
         }
 
@@ -198,35 +200,27 @@ class AdminCmsActivity : AppCompatActivity() {
         }
 
         btnAddStandardWord.setOnClickListener {
-            val intent = Intent(this, AddWordActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, AddWordActivity::class.java))
         }
 
-        // Word 1 actions
-        btnApproveWord1.setOnClickListener {
-            approveWord(cardPendingWord1, "Concurrency")
-        }
-        btnRejectWord1.setOnClickListener {
-            rejectWord(cardPendingWord1, "Concurrency")
-        }
+        // Word 1..3 actions
+        btnApproveWord1.setOnClickListener { approveWord(cardPendingWord1, "Concurrency") }
+        btnRejectWord1.setOnClickListener { rejectWord(cardPendingWord1, "Concurrency") }
+        btnApproveWord2.setOnClickListener { approveWord(cardPendingWord2, "Zero-day") }
+        btnRejectWord2.setOnClickListener { rejectWord(cardPendingWord2, "Zero-day") }
+        btnApproveWord3.setOnClickListener { approveWord(cardPendingWord3, "Idempotent") }
+        btnRejectWord3.setOnClickListener { rejectWord(cardPendingWord3, "Idempotent") }
 
-        // Word 2 actions
-        btnApproveWord2.setOnClickListener {
-            approveWord(cardPendingWord2, "Zero-day")
-        }
-        btnRejectWord2.setOnClickListener {
-            rejectWord(cardPendingWord2, "Zero-day")
-        }
+        // Tab 2: User search & management
+        etSearchStudent.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim()?.lowercase().orEmpty()
+                filterUsers(query)
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
-        // Word 3 actions
-        btnApproveWord3.setOnClickListener {
-            approveWord(cardPendingWord3, "Idempotent")
-        }
-        btnRejectWord3.setOnClickListener {
-            rejectWord(cardPendingWord3, "Idempotent")
-        }
-
-        // Tab 2: User management
         btnChangeRoleUser1.setOnClickListener {
             Toast.makeText(this, "Đã cập nhật quyền hạn cho Xuân Hòa", Toast.LENGTH_SHORT).show()
         }
@@ -247,8 +241,7 @@ class AdminCmsActivity : AppCompatActivity() {
         }
         btnToggleBlockUser3.setOnClickListener {
             isUser3Blocked = !isUser3Blocked
-            val tvStatus = cardUser3.findViewById<TextView>(R.id.tvUser1Status)
-            updateUserBlockState(isUser3Blocked, tvStatus, btnToggleBlockUser3, "Lê Hoàng Nguyên")
+            updateUserBlockState(isUser3Blocked, tvUser3Status, btnToggleBlockUser3, "Lê Hoàng Nguyên")
         }
 
         // Tab 3: Packs toggle
@@ -257,12 +250,8 @@ class AdminCmsActivity : AppCompatActivity() {
         btnTogglePack3.setOnClickListener { togglePackState(btnTogglePack3, "Từ Vựng JLPT N3 - N2") }
 
         // Tab 3: Resolve issues
-        btnResolveIssue1.setOnClickListener {
-            resolveIssue(btnResolveIssue1, "Articulate")
-        }
-        btnResolveIssue2.setOnClickListener {
-            resolveIssue(btnResolveIssue2, "Idempotent")
-        }
+        btnResolveIssue1.setOnClickListener { resolveIssue(btnResolveIssue1, "Articulate") }
+        btnResolveIssue2.setOnClickListener { resolveIssue(btnResolveIssue2, "Idempotent") }
 
         // Bottom Navigation
         navLookup.setOnClickListener {
@@ -344,11 +333,13 @@ class AdminCmsActivity : AppCompatActivity() {
                     .alpha(0f)
                     .setDuration(250)
                     .withEndAction {
+                        if (isFinishing || isDestroyed) return@withEndAction
                         card.visibility = View.GONE
                         pendingWordCount = maxOf(0, pendingWordCount - 1)
                         updatePendingCounters()
                         Toast.makeText(this, "Đã duyệt \"$word\" vào từ điển chuẩn thành công! 🎉", Toast.LENGTH_SHORT).show()
                     }
+                    .start()
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -363,11 +354,13 @@ class AdminCmsActivity : AppCompatActivity() {
                     .alpha(0f)
                     .setDuration(250)
                     .withEndAction {
+                        if (isFinishing || isDestroyed) return@withEndAction
                         card.visibility = View.GONE
                         pendingWordCount = maxOf(0, pendingWordCount - 1)
                         updatePendingCounters()
                         Toast.makeText(this, "Đã từ chối từ vựng \"$word\".", Toast.LENGTH_SHORT).show()
                     }
+                    .start()
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -429,17 +422,6 @@ class AdminCmsActivity : AppCompatActivity() {
             }
             .setNegativeButton("Để sau", null)
             .show()
-    }
-
-    private fun setupSearch() {
-        etSearchStudent.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s?.toString()?.trim()?.lowercase().orEmpty()
-                filterUsers(query)
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
     }
 
     private fun filterUsers(query: String) {
