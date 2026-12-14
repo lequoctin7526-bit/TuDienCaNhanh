@@ -1,12 +1,11 @@
 package com.example.eduprofile
 
-import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
+import android.os.Environment
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -18,16 +17,21 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
+import com.example.eduprofile.data.AppDatabaseHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class AdminCmsActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var scrollContainer: NestedScrollView
     private lateinit var btnAdminExit: FrameLayout
 
     // KPI Cards
     private lateinit var cardKpiPending: LinearLayout
     private lateinit var cardKpiReports: LinearLayout
+    private lateinit var tvKpiTotalStudents: TextView
+    private lateinit var tvKpiTotalWords: TextView
     private lateinit var tvKpiPendingCount: TextView
     private lateinit var tvKpiReportsCount: TextView
 
@@ -61,6 +65,7 @@ class AdminCmsActivity : AppCompatActivity() {
     private lateinit var cardUser2: LinearLayout
     private lateinit var cardUser3: LinearLayout
     private lateinit var tvUser1Status: TextView
+    private var tvUser3Status: TextView? = null
     private lateinit var btnChangeRoleUser1: TextView
     private lateinit var btnToggleBlockUser1: TextView
     private lateinit var btnChangeRoleUser2: TextView
@@ -83,44 +88,44 @@ class AdminCmsActivity : AppCompatActivity() {
     private lateinit var navStats: LinearLayout
     private lateinit var navAdmin: LinearLayout
 
-    // State Variables
-    private var pendingWordCount = 3
-    private var errorReportCount = 2
-    private var isUser1Blocked = false
-    private var isUser2Blocked = false
-    private var isUser3Blocked = false
-    private var currentTab = 0 // 0: Pending, 1: Users, 2: Packs & Issues
+    private lateinit var db: AppDatabaseHelper
+    private var pendingWords: List<AppDatabaseHelper.WordRecord> = emptyList()
+    private var managedUsers: List<AppDatabaseHelper.UserRecord> = emptyList()
+    private var packs: List<AppDatabaseHelper.StudyPackRecord> = emptyList()
+    private var issues: List<AppDatabaseHelper.IssueRecord> = emptyList()
+
+    private var pendingWordCount = 0
+    private var errorReportCount = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_admin_cms)
 
+        db = AppDatabaseHelper.getInstance(this)
+
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
-        setupSearch()
+        bindOfflineAdminData()
+        setEvent()
         switchTab(0)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainAdminCms)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            scrollContainer.setPadding(0, systemBars.top, 0, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
+    override fun onResume() {
+        super.onResume()
+        bindOfflineAdminData()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainAdminCms)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         scrollContainer = findViewById(R.id.scrollContainer)
         btnAdminExit = findViewById(R.id.btnAdminExit)
 
         cardKpiPending = findViewById(R.id.cardKpiPending)
         cardKpiReports = findViewById(R.id.cardKpiReports)
+        tvKpiTotalStudents = findViewById(R.id.tvKpiTotalStudents)
+        tvKpiTotalWords = findViewById(R.id.tvKpiTotalWords)
         tvKpiPendingCount = findViewById(R.id.tvKpiPendingCount)
         tvKpiReportsCount = findViewById(R.id.tvKpiReportsCount)
 
@@ -151,6 +156,7 @@ class AdminCmsActivity : AppCompatActivity() {
         cardUser2 = findViewById(R.id.cardUser2)
         cardUser3 = findViewById(R.id.cardUser3)
         tvUser1Status = findViewById(R.id.tvUser1Status)
+        tvUser3Status = (cardUser3.getChildAt(0) as? LinearLayout)?.getChildAt(3) as? TextView
         btnChangeRoleUser1 = findViewById(R.id.btnChangeRoleUser1)
         btnToggleBlockUser1 = findViewById(R.id.btnToggleBlockUser1)
         btnChangeRoleUser2 = findViewById(R.id.btnChangeRoleUser2)
@@ -172,67 +178,141 @@ class AdminCmsActivity : AppCompatActivity() {
         navAdmin = findViewById(R.id.navAdmin)
     }
 
-    private fun setupListeners() {
-        // Exit
-        btnAdminExit.setOnClickListener {
-            finish()
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun bindOfflineAdminData() {
+        pendingWords = db.getPendingWords()
+        managedUsers = db.getAllManagedUsers()
+        packs = db.getStudyPacks()
+        issues = db.getIssueReports()
+
+        pendingWordCount = pendingWords.size
+        errorReportCount = issues.count { !it.isResolved }
+
+        tvKpiTotalStudents.text = managedUsers.size.toString()
+        tvKpiTotalWords.text = db.getDictionaryWords().size.toString()
+        tabUsers.text = "Học viên (${managedUsers.size})"
+        updatePendingCounters()
+        updateIssueCounters()
+
+        // Bind up to 3 pending word cards from SQLite
+        val pendingCards = listOf(cardPendingWord1, cardPendingWord2, cardPendingWord3)
+        pendingCards.forEachIndexed { idx, card ->
+            if (idx < pendingWords.size) {
+                val w = pendingWords[idx]
+                card.visibility = View.VISIBLE
+                card.alpha = 1f
+                val topRow = card.getChildAt(0) as? LinearLayout
+                (topRow?.getChildAt(0) as? TextView)?.text = w.word
+                (topRow?.getChildAt(1) as? TextView)?.text = w.phonetic
+                (topRow?.getChildAt(3) as? TextView)?.text = "${w.pos} • ${w.cefr}"
+                (card.getChildAt(1) as? TextView)?.text = "Đóng góp bởi: ${w.contributorEmail.ifEmpty { "Học viên Offline" }}"
+                (card.getChildAt(2) as? TextView)?.text = w.meaning
+            } else {
+                card.visibility = View.GONE
+            }
         }
 
-        // Tab selection
+        // Bind user status UI from SQLite
+        if (managedUsers.isNotEmpty()) {
+            applyUserBlockUI(managedUsers[0].isBlocked, tvUser1Status, btnToggleBlockUser1)
+        }
+        if (managedUsers.size >= 3) {
+            applyUserBlockUI(managedUsers[2].isBlocked, tvUser3Status, btnToggleBlockUser3)
+        }
+
+        // Bind packs UI from SQLite
+        val packButtons = listOf(btnTogglePack1, btnTogglePack2, btnTogglePack3)
+        packButtons.forEachIndexed { idx, btn ->
+            if (idx < packs.size) {
+                applyPackUI(btn, packs[idx].isPublished)
+            }
+        }
+
+        // Bind issue resolution UI from SQLite
+        val issueButtons = listOf(btnResolveIssue1, btnResolveIssue2)
+        issueButtons.forEachIndexed { idx, btn ->
+            if (idx < issues.size && issues[idx].isResolved) {
+                btn.text = getString(R.string.admin_status_resolved)
+                btn.setTextColor(ContextCompat.getColor(this, R.color.admin_green_btn))
+            }
+        }
+    }
+
+    private fun setEvent() {
+        btnAdminExit.setOnClickListener { finish() }
+
         tabPending.setOnClickListener { switchTab(0) }
         tabUsers.setOnClickListener { switchTab(1) }
         tabPacksIssues.setOnClickListener { switchTab(2) }
 
-        // KPI card quick clicks
         cardKpiPending.setOnClickListener { switchTab(0) }
         cardKpiReports.setOnClickListener {
             switchTab(2)
             scrollContainer.post {
-                scrollContainer.smoothScrollTo(0, tvHeaderIssuesSection.top)
+                val targetY = layoutContentPacksIssues.top + tvHeaderIssuesSection.top
+                scrollContainer.smoothScrollTo(0, targetY)
             }
         }
 
-        // Tab 1: Actions
         btnImportCsv.setOnClickListener {
-            Toast.makeText(this, "Mở trình nhập dữ liệu CSV/Excel từ điển", Toast.LENGTH_SHORT).show()
+            val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+            val (file, count) = db.exportWordsToCsv(exportDir)
+            Toast.makeText(this, "Đã sao lưu $count từ điển Offline ra CSV:\n${file.name}", Toast.LENGTH_LONG).show()
         }
 
         btnAddStandardWord.setOnClickListener {
-            val intent = Intent(this, AddWordActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, AddWordActivity::class.java))
         }
 
-        // Word 1 actions
         btnApproveWord1.setOnClickListener {
-            approveWord(cardPendingWord1, "Concurrency")
+            pendingWords.getOrNull(0)?.let { approveWord(cardPendingWord1, it) }
         }
         btnRejectWord1.setOnClickListener {
-            rejectWord(cardPendingWord1, "Concurrency")
+            pendingWords.getOrNull(0)?.let { rejectWord(cardPendingWord1, it) }
         }
-
-        // Word 2 actions
         btnApproveWord2.setOnClickListener {
-            approveWord(cardPendingWord2, "Zero-day")
+            pendingWords.getOrNull(1)?.let { approveWord(cardPendingWord2, it) }
         }
         btnRejectWord2.setOnClickListener {
-            rejectWord(cardPendingWord2, "Zero-day")
+            pendingWords.getOrNull(1)?.let { rejectWord(cardPendingWord2, it) }
         }
-
-        // Word 3 actions
         btnApproveWord3.setOnClickListener {
-            approveWord(cardPendingWord3, "Idempotent")
+            pendingWords.getOrNull(2)?.let { approveWord(cardPendingWord3, it) }
         }
         btnRejectWord3.setOnClickListener {
-            rejectWord(cardPendingWord3, "Idempotent")
+            pendingWords.getOrNull(2)?.let { rejectWord(cardPendingWord3, it) }
         }
 
-        // Tab 2: User management
+        etSearchStudent.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterUsers(s?.toString()?.trim()?.lowercase().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
         btnChangeRoleUser1.setOnClickListener {
-            Toast.makeText(this, "Đã cập nhật quyền hạn cho Xuân Hòa", Toast.LENGTH_SHORT).show()
+            val u = managedUsers.getOrNull(0) ?: return@setOnClickListener
+            val newRole = db.toggleUserRole(u.id)
+            bindOfflineAdminData()
+            Toast.makeText(this, "Đã đổi quyền ${u.fullname} thành $newRole (SQLite)", Toast.LENGTH_SHORT).show()
         }
         btnToggleBlockUser1.setOnClickListener {
-            isUser1Blocked = !isUser1Blocked
-            updateUserBlockState(isUser1Blocked, tvUser1Status, btnToggleBlockUser1, "Văn Nguyễn Xuân Hòa")
+            val u = managedUsers.getOrNull(0) ?: return@setOnClickListener
+            val nextBlocked = !u.isBlocked
+            db.toggleUserBlocked(u.id, nextBlocked)
+            bindOfflineAdminData()
+            Toast.makeText(this, if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}", Toast.LENGTH_SHORT).show()
         }
 
         btnChangeRoleUser2.setOnClickListener {
@@ -243,28 +323,26 @@ class AdminCmsActivity : AppCompatActivity() {
         }
 
         btnChangeRoleUser3.setOnClickListener {
-            Toast.makeText(this, "Đã cập nhật quyền hạn cho Lê Hoàng Nguyên", Toast.LENGTH_SHORT).show()
+            val u = managedUsers.getOrNull(2) ?: return@setOnClickListener
+            val newRole = db.toggleUserRole(u.id)
+            bindOfflineAdminData()
+            Toast.makeText(this, "Đã đổi quyền ${u.fullname} thành $newRole (SQLite)", Toast.LENGTH_SHORT).show()
         }
         btnToggleBlockUser3.setOnClickListener {
-            isUser3Blocked = !isUser3Blocked
-            val tvStatus = cardUser3.findViewById<TextView>(R.id.tvUser1Status)
-            updateUserBlockState(isUser3Blocked, tvStatus, btnToggleBlockUser3, "Lê Hoàng Nguyên")
+            val u = managedUsers.getOrNull(2) ?: return@setOnClickListener
+            val nextBlocked = !u.isBlocked
+            db.toggleUserBlocked(u.id, nextBlocked)
+            bindOfflineAdminData()
+            Toast.makeText(this, if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}", Toast.LENGTH_SHORT).show()
         }
 
-        // Tab 3: Packs toggle
-        btnTogglePack1.setOnClickListener { togglePackState(btnTogglePack1, "600 Từ Vựng TOEIC Cốt Lõi") }
-        btnTogglePack2.setOnClickListener { togglePackState(btnTogglePack2, "Tiếng Anh Chuyên Ngành CNTT") }
-        btnTogglePack3.setOnClickListener { togglePackState(btnTogglePack3, "Từ Vựng JLPT N3 - N2") }
+        btnTogglePack1.setOnClickListener { packs.getOrNull(0)?.let { togglePackState(btnTogglePack1, it) } }
+        btnTogglePack2.setOnClickListener { packs.getOrNull(1)?.let { togglePackState(btnTogglePack2, it) } }
+        btnTogglePack3.setOnClickListener { packs.getOrNull(2)?.let { togglePackState(btnTogglePack3, it) } }
 
-        // Tab 3: Resolve issues
-        btnResolveIssue1.setOnClickListener {
-            resolveIssue(btnResolveIssue1, "Articulate")
-        }
-        btnResolveIssue2.setOnClickListener {
-            resolveIssue(btnResolveIssue2, "Idempotent")
-        }
+        btnResolveIssue1.setOnClickListener { issues.getOrNull(0)?.let { resolveIssue(btnResolveIssue1, it) } }
+        btnResolveIssue2.setOnClickListener { issues.getOrNull(1)?.let { resolveIssue(btnResolveIssue2, it) } }
 
-        // Bottom Navigation
         navLookup.setOnClickListener {
             startActivity(Intent(this, LookupActivity::class.java))
             finish()
@@ -287,8 +365,6 @@ class AdminCmsActivity : AppCompatActivity() {
     }
 
     private fun switchTab(tabIndex: Int) {
-        currentTab = tabIndex
-
         val colorActiveText = ContextCompat.getColor(this, R.color.white)
         val colorInactiveText = ContextCompat.getColor(this, R.color.admin_slate_sub)
 
@@ -335,39 +411,41 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
-    private fun approveWord(card: LinearLayout, word: String) {
+    private fun approveWord(card: LinearLayout, word: AppDatabaseHelper.WordRecord) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Phê duyệt từ vựng")
-            .setMessage("Bạn có chắc chắn muốn duyệt từ \"$word\" vào từ điển hệ thống chuẩn của Cassavas?")
+            .setTitle("Phê duyệt từ vựng (Offline)")
+            .setMessage("Bạn có chắc chắn muốn duyệt từ \"${word.word}\" vào từ điển SQLite chuẩn?")
             .setPositiveButton("Xác nhận duyệt") { _, _ ->
+                db.setWordApprovalStatus(word.id, "APPROVED")
                 card.animate()
                     .alpha(0f)
                     .setDuration(250)
                     .withEndAction {
-                        card.visibility = View.GONE
-                        pendingWordCount = maxOf(0, pendingWordCount - 1)
-                        updatePendingCounters()
-                        Toast.makeText(this, "Đã duyệt \"$word\" vào từ điển chuẩn thành công! 🎉", Toast.LENGTH_SHORT).show()
+                        if (isFinishing || isDestroyed) return@withEndAction
+                        bindOfflineAdminData()
+                        Toast.makeText(this, "Đã duyệt \"${word.word}\" vào SQLite thành công! 🎉", Toast.LENGTH_SHORT).show()
                     }
+                    .start()
             }
             .setNegativeButton("Hủy", null)
             .show()
     }
 
-    private fun rejectWord(card: LinearLayout, word: String) {
+    private fun rejectWord(card: LinearLayout, word: AppDatabaseHelper.WordRecord) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Từ chối đóng góp")
-            .setMessage("Từ chối từ \"$word\" từ người đóng góp?")
+            .setMessage("Từ chối từ \"${word.word}\" từ người đóng góp?")
             .setPositiveButton("Từ chối") { _, _ ->
+                db.setWordApprovalStatus(word.id, "REJECTED")
                 card.animate()
                     .alpha(0f)
                     .setDuration(250)
                     .withEndAction {
-                        card.visibility = View.GONE
-                        pendingWordCount = maxOf(0, pendingWordCount - 1)
-                        updatePendingCounters()
-                        Toast.makeText(this, "Đã từ chối từ vựng \"$word\".", Toast.LENGTH_SHORT).show()
+                        if (isFinishing || isDestroyed) return@withEndAction
+                        bindOfflineAdminData()
+                        Toast.makeText(this, "Đã từ chối từ vựng \"${word.word}\".", Toast.LENGTH_SHORT).show()
                     }
+                    .start()
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -379,67 +457,65 @@ class AdminCmsActivity : AppCompatActivity() {
         tvHeaderPendingSection.text = "ĐÓNG GÓP CHỜ PHÊ DUYỆT ($pendingWordCount)"
     }
 
-    private fun updateUserBlockState(isBlocked: Boolean, tvStatus: TextView?, btnToggle: TextView, userName: String) {
+    private fun updateIssueCounters() {
+        tvKpiReportsCount.text = "$errorReportCount lỗi"
+        tvHeaderIssuesSection.text = "BÁO LỖI NỘI DUNG TỪ HỌC VIÊN ($errorReportCount)"
+    }
+
+    private fun applyUserBlockUI(isBlocked: Boolean, tvStatus: TextView?, btnToggle: TextView) {
         if (isBlocked) {
             tvStatus?.text = getString(R.string.admin_status_blocked)
             tvStatus?.setBackgroundResource(R.drawable.bg_badge_admin_status_red)
             tvStatus?.setTextColor(ContextCompat.getColor(this, R.color.admin_red_text))
             btnToggle.text = getString(R.string.admin_btn_unblock_user)
-            Toast.makeText(this, "Đã khóa tài khoản $userName", Toast.LENGTH_SHORT).show()
         } else {
             tvStatus?.text = getString(R.string.admin_status_active)
             tvStatus?.setBackgroundResource(R.drawable.bg_badge_admin_status_green)
             tvStatus?.setTextColor(ContextCompat.getColor(this, R.color.admin_green_text))
             btnToggle.text = getString(R.string.admin_btn_block_user)
-            Toast.makeText(this, "Đã mở khóa tài khoản $userName", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun togglePackState(btnToggle: TextView, packName: String) {
-        val currentText = btnToggle.text.toString()
-        if (currentText.contains("Đang phát hành")) {
-            btnToggle.text = getString(R.string.admin_status_draft)
-            btnToggle.setBackgroundResource(R.drawable.bg_tab_admin_inactive)
-            btnToggle.setTextColor(ContextCompat.getColor(this, R.color.admin_slate_sub))
-            Toast.makeText(this, "Đã chuyển gói \"$packName\" về bản nháp", Toast.LENGTH_SHORT).show()
-        } else {
+    private fun applyPackUI(btnToggle: TextView, isPublished: Boolean) {
+        if (isPublished) {
             btnToggle.text = getString(R.string.admin_status_published)
             btnToggle.setBackgroundResource(R.drawable.bg_badge_admin_status_green)
             btnToggle.setTextColor(ContextCompat.getColor(this, R.color.admin_green_text))
-            Toast.makeText(this, "Đã phát hành gói \"$packName\" cho toàn bộ học viên", Toast.LENGTH_SHORT).show()
+        } else {
+            btnToggle.text = getString(R.string.admin_status_draft)
+            btnToggle.setBackgroundResource(R.drawable.bg_tab_admin_inactive)
+            btnToggle.setTextColor(ContextCompat.getColor(this, R.color.admin_slate_sub))
         }
     }
 
-    private fun resolveIssue(btnResolve: TextView, word: String) {
-        if (btnResolve.text.toString().contains("Đã khắc phục")) {
+    private fun togglePackState(btnToggle: TextView, pack: AppDatabaseHelper.StudyPackRecord) {
+        val nextPublished = !pack.isPublished
+        db.setStudyPackPublished(pack.id, nextPublished)
+        bindOfflineAdminData()
+        val msg = if (nextPublished) {
+            "Đã phát hành gói \"${pack.title}\" trong SQLite Offline"
+        } else {
+            "Đã chuyển gói \"${pack.title}\" về bản nháp"
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun resolveIssue(btnResolve: TextView, issue: AppDatabaseHelper.IssueRecord) {
+        if (issue.isResolved) {
             Toast.makeText(this, "Báo lỗi này đã được xử lý xong", Toast.LENGTH_SHORT).show()
             return
         }
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Xử lý báo lỗi từ vựng")
-            .setMessage("Cập nhật phiên âm / giải nghĩa cho từ \"$word\" theo phản hồi của học viên?")
+            .setMessage("Cập nhật phiên âm / giải nghĩa cho từ \"${issue.word}\" trong SQLite?")
             .setPositiveButton("Đã chỉnh sửa & Hoàn tất") { _, _ ->
-                btnResolve.text = getString(R.string.admin_status_resolved)
-                btnResolve.setTextColor(ContextCompat.getColor(this, R.color.admin_green_btn))
-                errorReportCount = maxOf(0, errorReportCount - 1)
-                tvKpiReportsCount.text = "$errorReportCount lỗi"
-                tvHeaderIssuesSection.text = "BÁO LỖI NỘI DUNG TỪ HỌC VIÊN ($errorReportCount)"
-                Toast.makeText(this, "Đã cập nhật và sửa lỗi từ \"$word\"! ✓", Toast.LENGTH_SHORT).show()
+                db.resolveIssueReport(issue.id)
+                bindOfflineAdminData()
+                Toast.makeText(this, "Đã cập nhật và sửa lỗi từ \"${issue.word}\"! ✓", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Để sau", null)
             .show()
-    }
-
-    private fun setupSearch() {
-        etSearchStudent.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s?.toString()?.trim()?.lowercase().orEmpty()
-                filterUsers(query)
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
     }
 
     private fun filterUsers(query: String) {

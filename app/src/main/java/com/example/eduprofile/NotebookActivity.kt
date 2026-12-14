@@ -1,7 +1,10 @@
 package com.example.eduprofile
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -12,9 +15,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
 
 class NotebookActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var btnAddWord: FrameLayout
 
     // Topic Cards
@@ -29,10 +35,11 @@ class NotebookActivity : AppCompatActivity() {
     private lateinit var chipFilterLearning: TextView
     private lateinit var chipFilterMastered: TextView
 
-    // Vocab Cards
+    // Static Vocab Placeholder Cards + Container
     private lateinit var cardVocab1: LinearLayout
     private lateinit var cardVocab2: LinearLayout
     private lateinit var cardVocab3: LinearLayout
+    private lateinit var vocabListContainer: LinearLayout
 
     // Bottom Navigation
     private lateinit var navHome: LinearLayout
@@ -42,28 +49,32 @@ class NotebookActivity : AppCompatActivity() {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
+    private lateinit var db: AppDatabaseHelper
+    private var notebookWords: List<AppDatabaseHelper.WordRecord> = emptyList()
     private var selectedTopic: String? = null
+    private var selectedStatus: String = "ALL"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_notebook)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
+        db = AppDatabaseHelper.getInstance(this)
 
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
+        loadOfflineWords()
     }
 
-    private fun initViews() {
+    override fun onResume() {
+        super.onResume()
+        loadOfflineWords()
+    }
+
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         btnAddWord = findViewById(R.id.btnAddWord)
 
         topicCardIT = findViewById(R.id.topicCardIT)
@@ -79,6 +90,7 @@ class NotebookActivity : AppCompatActivity() {
         cardVocab1 = findViewById(R.id.cardVocab1)
         cardVocab2 = findViewById(R.id.cardVocab2)
         cardVocab3 = findViewById(R.id.cardVocab3)
+        vocabListContainer = cardVocab1.parent as LinearLayout
 
         navHome = findViewById(R.id.navHome)
         navLookup = findViewById(R.id.navLookup)
@@ -88,80 +100,55 @@ class NotebookActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         btnAddWord.setOnClickListener {
             startActivity(Intent(this, AddWordActivity::class.java))
         }
 
-        // Topic Cards selection
-        topicCardIT.setOnClickListener {
-            toggleTopic("IT", topicCardIT)
-        }
+        topicCardIT.setOnClickListener { toggleTopic("IT", topicCardIT) }
+        topicCardComm.setOnClickListener { toggleTopic("COMM", topicCardComm) }
+        topicCardIELTS.setOnClickListener { toggleTopic("IELTS", topicCardIELTS) }
+        topicCardIdioms.setOnClickListener { toggleTopic("IDIOMS", topicCardIdioms) }
 
-        topicCardComm.setOnClickListener {
-            toggleTopic("COMM", topicCardComm)
-        }
-
-        topicCardIELTS.setOnClickListener {
-            toggleTopic("IELTS", topicCardIELTS)
-        }
-
-        topicCardIdioms.setOnClickListener {
-            toggleTopic("IDIOMS", topicCardIdioms)
-        }
-
-        // Status Filter Chips
         chipFilterAll.setOnClickListener {
+            selectedStatus = "ALL"
             selectStatusFilter(chipFilterAll)
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.VISIBLE
+            renderFilteredWords()
         }
 
         chipFilterNew.setOnClickListener {
+            selectedStatus = "NEW"
             selectStatusFilter(chipFilterNew)
-            Toast.makeText(this, "Chưa có từ mới hôm nay; hãy tra từ để thêm vào sổ tay!", Toast.LENGTH_SHORT).show()
+            renderFilteredWords()
         }
 
         chipFilterLearning.setOnClickListener {
+            selectedStatus = "LEARNING"
             selectStatusFilter(chipFilterLearning)
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.GONE
-            cardVocab3.visibility = View.VISIBLE
+            renderFilteredWords()
         }
 
         chipFilterMastered.setOnClickListener {
+            selectedStatus = "MASTERED"
             selectStatusFilter(chipFilterMastered)
-            cardVocab1.visibility = View.GONE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.GONE
+            renderFilteredWords()
         }
 
-        // Vocab cards clicks -> Open WordDetailActivity
-        cardVocab1.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Serendipity")
-            }
-            startActivity(intent)
-        }
-
-        cardVocab2.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Resilient")
-            }
-            startActivity(intent)
-        }
-
-        cardVocab3.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Idempotent")
-            }
-            startActivity(intent)
-        }
-
-        // Bottom Navigation
         navHome.setOnClickListener {
-            startActivity(Intent(this, HomeActivity::class.java))
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            startActivity(intent)
             finish()
         }
 
@@ -171,20 +158,49 @@ class NotebookActivity : AppCompatActivity() {
         }
 
         navNotebook.setOnClickListener {
-            // Already in notebook
+            Toast.makeText(this, "Đang ở Sổ tay Offline", Toast.LENGTH_SHORT).show()
         }
 
         navSRS.setOnClickListener {
             startActivity(Intent(this, FlashcardActivity::class.java))
+            finish()
         }
 
         navStats.setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
+            finish()
         }
 
         navAccount.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
+            finish()
         }
+    }
+
+    private fun loadOfflineWords() {
+        notebookWords = db.getNotebookWords()
+
+        val countNew = notebookWords.count { it.status == "NEW" }
+        val countLearning = notebookWords.count { it.status == "LEARNING" }
+        val countMastered = notebookWords.count { it.status == "MASTERED" }
+
+        chipFilterAll.text = "Tất cả (${notebookWords.size})"
+        chipFilterNew.text = "Mới ($countNew)"
+        chipFilterLearning.text = "Đang học ($countLearning)"
+        chipFilterMastered.text = "Thuộc lòng ($countMastered)"
+
+        updateTopicCardBadge(topicCardIT, notebookWords.count { matchTopicKey(it.topic, "IT") })
+        updateTopicCardBadge(topicCardComm, notebookWords.count { matchTopicKey(it.topic, "COMM") })
+        updateTopicCardBadge(topicCardIELTS, notebookWords.count { matchTopicKey(it.topic, "IELTS") })
+        updateTopicCardBadge(topicCardIdioms, notebookWords.count { matchTopicKey(it.topic, "IDIOMS") })
+
+        renderFilteredWords()
+    }
+
+    private fun updateTopicCardBadge(card: LinearLayout, count: Int) {
+        val headerRow = card.getChildAt(0) as? LinearLayout
+        val badgeTv = headerRow?.getChildAt(2) as? TextView
+        badgeTv?.text = "$count từ"
     }
 
     private fun toggleTopic(topicKey: String, clickedCard: LinearLayout) {
@@ -192,41 +208,173 @@ class NotebookActivity : AppCompatActivity() {
         if (selectedTopic == topicKey) {
             selectedTopic = null
             topicCards.forEach { it.setBackgroundResource(R.drawable.bg_topic_card) }
-            cardVocab1.visibility = View.VISIBLE
-            cardVocab2.visibility = View.VISIBLE
-            cardVocab3.visibility = View.VISIBLE
             Toast.makeText(this, "Hiển thị tất cả chủ đề", Toast.LENGTH_SHORT).show()
         } else {
             selectedTopic = topicKey
             topicCards.forEach {
-                if (it == clickedCard) {
-                    it.setBackgroundResource(R.drawable.bg_topic_card_selected)
-                } else {
-                    it.setBackgroundResource(R.drawable.bg_topic_card)
-                }
+                it.setBackgroundResource(
+                    if (it == clickedCard) R.drawable.bg_topic_card_selected else R.drawable.bg_topic_card
+                )
             }
+            val label = when (topicKey) {
+                "IT" -> "Chuyên ngành IT"
+                "COMM" -> "Giao tiếp hàng ngày"
+                "IELTS" -> "IELTS Reading & Academic"
+                else -> "Idioms & Phrasal Verbs"
+            }
+            Toast.makeText(this, "Bộ sưu tập: $label", Toast.LENGTH_SHORT).show()
+        }
+        renderFilteredWords()
+    }
 
-            when (topicKey) {
-                "IT" -> {
-                    cardVocab1.visibility = View.GONE
-                    cardVocab2.visibility = View.VISIBLE
-                    cardVocab3.visibility = View.VISIBLE
-                    Toast.makeText(this, "Bộ sưu tập: Chuyên ngành IT (2 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "IELTS" -> {
-                    cardVocab1.visibility = View.VISIBLE
-                    cardVocab2.visibility = View.GONE
-                    cardVocab3.visibility = View.GONE
-                    Toast.makeText(this, "Bộ sưu tập: IELTS Reading & Academic (2 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "COMM" -> {
-                    Toast.makeText(this, "Bộ sưu tập: Giao tiếp hàng ngày (3 từ)", Toast.LENGTH_SHORT).show()
-                }
-                "IDIOMS" -> {
-                    Toast.makeText(this, "Bộ sưu tập: Idioms & Phrasal Verbs (1 từ)", Toast.LENGTH_SHORT).show()
-                }
+    private fun matchTopicKey(topic: String, key: String): Boolean {
+        val t = topic.lowercase()
+        return when (key) {
+            "IT" -> t.contains("it") || t.contains("công nghệ")
+            "COMM" -> t.contains("giao tiếp") || t.contains("comm")
+            "IELTS" -> t.contains("ielts") || t.contains("academic")
+            "IDIOMS" -> t.contains("idiom") || t.contains("phrasal")
+            else -> true
+        }
+    }
+
+    private fun renderFilteredWords() {
+        cardVocab1.visibility = View.GONE
+        cardVocab2.visibility = View.GONE
+        cardVocab3.visibility = View.GONE
+
+        for (i in vocabListContainer.childCount - 1 downTo 0) {
+            val child = vocabListContainer.getChildAt(i)
+            if (child.tag == "dynamic_notebook_card") {
+                vocabListContainer.removeViewAt(i)
             }
         }
+
+        val filtered = notebookWords.filter { item ->
+            val topicOk = selectedTopic == null || matchTopicKey(item.topic, selectedTopic!!)
+            val statusOk = selectedStatus == "ALL" || item.status.equals(selectedStatus, ignoreCase = true)
+            topicOk && statusOk
+        }
+
+        if (filtered.isEmpty()) {
+            vocabListContainer.addView(TextView(this).apply {
+                tag = "dynamic_notebook_card"
+                text = "Chưa có từ vựng nào trong bộ lọc này.\nHãy bấm \"+ Thêm từ mới\" để lưu vào SQLite Offline!"
+                setTextColor(Color.parseColor("#6B7280"))
+                textSize = 13f
+                gravity = Gravity.CENTER
+                val pad = dp(24)
+                setPadding(pad, pad, pad, pad)
+            })
+            return
+        }
+
+        filtered.forEach { item ->
+            vocabListContainer.addView(buildNotebookCard(item))
+        }
+    }
+
+    private fun buildNotebookCard(item: AppDatabaseHelper.WordRecord): LinearLayout {
+        val card = LinearLayout(this).apply {
+            tag = "dynamic_notebook_card"
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_vocab_card)
+            isClickable = true
+            isFocusable = true
+            val p = dp(16)
+            setPadding(p, p, p, p)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+            }
+            setOnClickListener {
+                val intent = Intent(this@NotebookActivity, WordDetailActivity::class.java).apply {
+                    putExtra("EXTRA_WORD", item.word)
+                }
+                startActivity(intent)
+            }
+        }
+
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        headerRow.addView(TextView(this).apply {
+            text = item.word
+            setTextColor(Color.parseColor("#1F2937"))
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+        })
+
+        headerRow.addView(TextView(this).apply {
+            text = item.pos
+            setBackgroundResource(R.drawable.bg_menu_badge_ocr)
+            setTextColor(Color.parseColor("#6339E9"))
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dp(8) }
+        })
+
+        headerRow.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(1), 1f)
+        })
+
+        val (statusLabel, statusBg, statusColor) = when (item.status) {
+            "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_badge_mastered, "#16A34A")
+            "NEW" -> Triple("Mới thêm", R.drawable.bg_badge_purple, "#6339E9")
+            else -> Triple("Đang học", R.drawable.bg_badge_learning, "#D97706")
+        }
+
+        headerRow.addView(TextView(this).apply {
+            text = statusLabel
+            setBackgroundResource(statusBg)
+            setTextColor(Color.parseColor(statusColor))
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+        })
+        card.addView(headerRow)
+
+        card.addView(TextView(this).apply {
+            text = item.meaning
+            setTextColor(Color.parseColor("#4B5563"))
+            textSize = 13f
+            setLineSpacing(dp(2).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        })
+
+        val footerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        footerRow.addView(TextView(this).apply {
+            text = item.topic
+            setTextColor(Color.parseColor("#6B7280"))
+            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        footerRow.addView(TextView(this).apply {
+            text = "Lặp lại SRS: ${item.intervalDays} ngày"
+            setTextColor(Color.parseColor("#9CA3AF"))
+            textSize = 11f
+        })
+        card.addView(footerRow)
+
+        return card
     }
 
     private fun selectStatusFilter(activeChip: TextView) {
@@ -241,4 +389,6 @@ class NotebookActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

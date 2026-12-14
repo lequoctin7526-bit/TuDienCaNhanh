@@ -77,12 +77,13 @@
                 </FrameLayout>
             </RelativeLayout>
 
-            <!-- 2. USER PROFILE & SYNC CARD (Gradient Tím Chàm) -->
+            <!-- 2. USER PROFILE CARD (FB/IG Style: Cover Photo + Avatar + Edit Profile) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardProfile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
+                app:cardBackgroundColor="#FFFFFF"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="3dp"
                 app:cardPreventCornerOverlap="false">
@@ -90,124 +91,226 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_profile_gradient"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:orientation="vertical">
 
-                    <!-- Top Row: Avatar & User Info -->
+                    <!-- Cover + Overlapping Avatar Header -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="154dp">
+
+                        <ImageView
+                            android:id="@+id/ivCoverPhoto"
+                            android:layout_width="match_parent"
+                            android:layout_height="116dp"
+                            android:background="@drawable/bg_card_profile_gradient"
+                            android:contentDescription="Cover Photo"
+                            android:scaleType="centerCrop" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="116dp"
+                            android:background="#22000000" />
+
+                        <LinearLayout
+                            android:id="@+id/btnEditCover"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="top|end"
+                            android:layout_margin="12dp"
+                            android:background="@drawable/bg_translucent_pill"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="5dp">
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:src="@drawable/ic_camera"
+                                app:tint="#FFFFFF" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:text="Đổi ảnh nền"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Overlapping Avatar Container (IG/FB style) -->
+                        <FrameLayout
+                            android:layout_width="86dp"
+                            android:layout_height="86dp"
+                            android:layout_gravity="bottom|start"
+                            android:layout_marginStart="18dp">
+
+                            <androidx.cardview.widget.CardView
+                                android:layout_width="82dp"
+                                android:layout_height="82dp"
+                                android:layout_gravity="center"
+                                app:cardBackgroundColor="#FFFFFF"
+                                app:cardCornerRadius="41dp"
+                                app:cardElevation="3dp">
+
+                                <androidx.cardview.widget.CardView
+                                    android:layout_width="74dp"
+                                    android:layout_height="74dp"
+                                    android:layout_gravity="center"
+                                    app:cardCornerRadius="37dp"
+                                    app:cardElevation="0dp">
+
+                                    <ImageView
+                                        android:id="@+id/ivAvatar"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:background="@drawable/bg_avatar_profile"
+                                        android:clickable="true"
+                                        android:contentDescription="User Avatar"
+                                        android:focusable="true"
+                                        android:padding="14dp"
+                                        android:src="@drawable/ic_student_avatar" />
+                                </androidx.cardview.widget.CardView>
+                            </androidx.cardview.widget.CardView>
+
+                            <FrameLayout
+                                android:id="@+id/btnEditAvatar"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:layout_gravity="bottom|end"
+                                android:background="@drawable/bg_circle_translucent"
+                                android:backgroundTint="#8B5CF6"
+                                android:clickable="true"
+                                android:elevation="4dp"
+                                android:focusable="true">
+
+                                <ImageView
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_camera"
+                                    app:tint="#FFFFFF" />
+                            </FrameLayout>
+                        </FrameLayout>
+
+                        <!-- Edit Profile Button aligned bottom right -->
+                        <TextView
+                            android:id="@+id/btnEditProfile"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginBottom="4dp"
+                            android:background="@drawable/bg_chip_white"
+                            android:backgroundTint="#F3E8FF"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Chỉnh sửa hồ sơ"
+                            android:textColor="#6D28D9"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <!-- User Details Section -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical"
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="18dp">
 
-                        <!-- Avatar Container -->
-                        <FrameLayout
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_avatar_profile">
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvUserName"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/default_user_name"
+                                android:textColor="#0F172A"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
 
                             <ImageView
-                                android:id="@+id/ivAvatar"
-                                android:layout_width="34dp"
-                                android:layout_height="34dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="User Avatar"
-                                android:src="@drawable/ic_student_avatar" />
-                        </FrameLayout>
-
-                        <!-- User Info -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:orientation="vertical">
-
-                            <!-- Name with Verified Tick -->
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvUserName"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/default_user_name"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="17.5sp"
-                                    android:textStyle="bold" />
-
-                                <ImageView
-                                    android:layout_width="15dp"
-                                    android:layout_height="15dp"
-                                    android:layout_marginStart="6dp"
-                                    android:contentDescription="Verified"
-                                    android:src="@drawable/ic_check_circle"
-                                    app:tint="#60A5FA" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:id="@+id/tvUserEmail"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/default_user_email"
-                                android:textColor="#E0E7FF"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tvUserRole"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="@string/default_user_role"
-                                android:textColor="#C7D2FE"
-                                android:textSize="11sp" />
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="Verified"
+                                android:src="@drawable/ic_check_circle"
+                                app:tint="#3B82F6" />
                         </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- Bottom Row: Sync Status & Sync Now Button -->
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp">
 
                         <TextView
-                            android:id="@+id/tvSyncStatus"
+                            android:id="@+id/tvUserEmail"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentStart="true"
-                            android:layout_centerVertical="true"
-                            android:text="@string/sync_status_recent"
-                            android:textColor="#E0E7FF"
-                            android:textSize="12sp" />
+                            android:layout_marginTop="2dp"
+                            android:text="@string/default_user_email"
+                            android:textColor="#64748B"
+                            android:textSize="12.5sp" />
 
-                        <!-- Sync Now Button -->
-                        <LinearLayout
-                            android:id="@+id/btnSyncNow"
+                        <TextView
+                            android:id="@+id/tvUserRole"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
-                            android:background="@drawable/bg_sync_pill"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:orientation="horizontal"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/default_user_role"
+                            android:textColor="#7C3AED"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <!-- Bottom Row: Sync Status & Sync Now Button -->
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:background="@drawable/bg_stat_card"
                             android:paddingHorizontal="12dp"
-                            android:paddingVertical="6dp">
+                            android:paddingVertical="10dp">
 
                             <TextView
+                                android:id="@+id/tvSyncStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/btn_sync_now"
-                                android:textColor="#FFFFFF"
-                                android:textSize="11.5sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </RelativeLayout>
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:text="@string/sync_status_recent"
+                                android:textColor="#334155"
+                                android:textSize="12sp" />
+
+                            <LinearLayout
+                                android:id="@+id/btnSyncNow"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/bg_chip_purple"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="6dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/btn_sync_now"
+                                    android:textColor="#FFFFFF"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </RelativeLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
@@ -363,10 +466,13 @@
                         </FrameLayout>
 
                         <LinearLayout
+                            android:id="@+id/layoutReminderTime"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:orientation="vertical">
 
                             <TextView
@@ -378,11 +484,12 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvAlarmSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/sub_alarm_sm2"
-                                android:textColor="#94A3B8"
+                                android:textColor="#7C3AED"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
@@ -392,6 +499,70 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
+                            app:useMaterialThemeColors="true" />
+                    </LinearLayout>
+
+                    <!-- Divider -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="14dp"
+                        android:background="#F1F5F9" />
+
+                    <!-- Item 2B: Camera Scanner Permission (Default OFF) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_icon">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Camera"
+                                android:src="@drawable/ic_camera"
+                                app:tint="#2563EB" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutCameraRow"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Camera quét từ vựng"
+                                android:textColor="#1E1B4B"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCameraSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Mặc định đang tắt • Yêu cầu cấp quyền khi bật"
+                                android:textColor="#94A3B8"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchCameraAccess"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
                             app:useMaterialThemeColors="true" />
                     </LinearLayout>
 

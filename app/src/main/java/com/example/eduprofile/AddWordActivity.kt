@@ -3,8 +3,8 @@ package com.example.eduprofile
 import android.content.Intent
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.view.View
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -14,12 +14,15 @@ import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.OfflineSession
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
 class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    private lateinit var mainRoot: View
     private lateinit var btnBack: FrameLayout
     private lateinit var btnSaveTop: TextView
     private lateinit var btnSubmitWord: AppCompatButton
@@ -57,30 +60,33 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var cardTopicIELTS: LinearLayout
     private lateinit var cardTopicIdioms: LinearLayout
 
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
+
     private var selectedPos = "Danh từ"
     private var selectedLevel = "C1 - C2"
     private var selectedTopic = "IELTS Academic"
 
     private var tts: TextToSpeech? = null
+    private var isTtsReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_add_word)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
+        setControl()
+        setupWindowInsets()
+        setEvent()
 
         tts = TextToSpeech(this, this)
-
-        initViews()
-        setupListeners()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
         btnBack = findViewById(R.id.btnBack)
         btnSaveTop = findViewById(R.id.btnSaveTop)
         btnSubmitWord = findViewById(R.id.btnSubmitWord)
@@ -112,9 +118,26 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         cardTopicComm = findViewById(R.id.cardTopicComm)
         cardTopicIELTS = findViewById(R.id.cardTopicIELTS)
         cardTopicIdioms = findViewById(R.id.cardTopicIdioms)
+
+        val prefillWord = intent.getStringExtra(EXTRA_PREFILL_WORD).orEmpty().trim()
+        if (prefillWord.isNotEmpty()) {
+            etWord.setText(prefillWord)
+        }
     }
 
-    private fun setupListeners() {
+    companion object {
+        const val EXTRA_PREFILL_WORD = "EXTRA_PREFILL_WORD"
+    }
+
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         btnBack.setOnClickListener {
             finish()
         }
@@ -122,7 +145,12 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnSpeakWord.setOnClickListener {
             val text = etWord.text?.toString()?.trim()
             if (!text.isNullOrEmpty()) {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AddWordTTS")
+                if (isTtsReady && tts != null) {
+                    tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AddWordTTS")
+                } else {
+                    Toast.makeText(this, "Phát âm Offline: $text", Toast.LENGTH_SHORT).show()
+                }
             } else {
                 Toast.makeText(this, "Nhập từ vựng tiếng Anh để nghe phát âm", Toast.LENGTH_SHORT).show()
             }
@@ -165,7 +193,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Topic Cards
         val topics = mapOf(
             cardTopicIT to "Chuyên ngành IT",
-            cardTopicComm to "Giao tiếp hằng ngày",
+            cardTopicComm to "Giao tiếp hàng ngày",
             cardTopicIELTS to "IELTS Academic",
             cardTopicIdioms to "Idioms & Phrasal"
         )
@@ -220,7 +248,25 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        val isContributed = findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.cbContributeSystem)?.isChecked ?: true
+        val cefrShort = selectedLevel.substringBefore(" ").ifEmpty { selectedLevel }
+
+        val rowId = db.addWord(
+            word = word,
+            phonetic = phonetic,
+            pos = selectedPos,
+            cefr = cefrShort,
+            topic = selectedTopic,
+            meaning = meaning,
+            exampleEn = example,
+            mnemonic = mnemonic,
+            contributedToSystem = false,
+            contributorEmail = session.currentUserEmail
+        )
+
+        if (rowId == -1L) {
+            Toast.makeText(this, "Không thể lưu từ vựng vào SQLite!", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         val resultIntent = Intent().apply {
             putExtra("WORD", word)
@@ -231,15 +277,11 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             putExtra("TOPIC", selectedTopic)
             putExtra("EXAMPLE", example)
             putExtra("MNEMONIC", mnemonic)
-            putExtra("CONTRIBUTED", isContributed)
+            putExtra("CONTRIBUTED", false)
         }
 
         setResult(RESULT_OK, resultIntent)
-        val successMsg = if (isContributed) {
-            "Đã thêm \"$word\" vào Sổ tay và gửi đóng góp lên Admin CMS! 🚀"
-        } else {
-            "Đã thêm từ \"$word\" ($selectedPos) vào Sổ tay \"$selectedTopic\"!"
-        }
+        val successMsg = "Đã lưu từ \"$word\" ($selectedPos) vào Sổ tay \"$selectedTopic\" (Offline)!"
         Toast.makeText(this, successMsg, Toast.LENGTH_LONG).show()
 
         finish()
@@ -247,7 +289,9 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            val result = tts?.setLanguage(locale)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 
