@@ -1,6 +1,7 @@
 package com.example.eduprofile
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.View
@@ -12,12 +13,21 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.CameraPermissionHelper
+import com.example.eduprofile.data.OfflineSession
+import com.example.eduprofile.data.ProfileMediaHelper
 import java.util.Locale
 
 class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
 
     private lateinit var btnMenu: FrameLayout
     private lateinit var tvGreeting: TextView
@@ -26,6 +36,8 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // Dictionary tabs
     private lateinit var tabDictAll: LinearLayout
+    private lateinit var ivTabDictAll: ImageView
+    private lateinit var tvTabDictAll: TextView
     private lateinit var tabDictEnVi: TextView
     private lateinit var tabDictJp: TextView
     private lateinit var tabDictKr: TextView
@@ -41,9 +53,13 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var qaQuiz: LinearLayout
     private lateinit var qaNotebook: LinearLayout
     private lateinit var qaAddWord: LinearLayout
-    private lateinit var cardSrsQueue: androidx.cardview.widget.CardView
+    private lateinit var cardSrsQueue: CardView
 
     // Word of the Day
+    private lateinit var cardWotd: CardView
+    private lateinit var tvWotdWord: TextView
+    private lateinit var tvWotdPhonetic: TextView
+    private lateinit var tvWotdMeaning: TextView
     private lateinit var btnAudioUS: LinearLayout
     private lateinit var btnAudioUK: LinearLayout
     private lateinit var btnBookmarkWotd: ImageView
@@ -56,37 +72,63 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
     private var tts: TextToSpeech? = null
+    private var isTtsReady = false
+    private var wotdWord = "Serendipity"
     private var isWotdBookmarked = true
+
+    private val requestCameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            session.cameraEnabled = true
+            startActivity(Intent(this, CameraScannerActivity::class.java))
+        } else {
+            session.cameraEnabled = false
+            Toast.makeText(
+                this,
+                "Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_home)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
+        setControl()
+        setupWindowInsets()
+        setEvent()
+        selectDictionaryTab(0, showToast = false)
+        refreshOfflineData()
 
         tts = TextToSpeech(this, this)
-
-        initViews()
-        setupListeners()
     }
 
-    private fun initViews() {
+    override fun onResume() {
+        super.onResume()
+        refreshOfflineData()
+    }
+
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
+
         btnMenu = findViewById(R.id.btnMenu)
         tvGreeting = findViewById(R.id.tvGreeting)
         tvGreetingSub = findViewById(R.id.tvGreetingSub)
         ivUserAvatar = findViewById(R.id.ivUserAvatar)
 
         tabDictAll = findViewById(R.id.tabDictAll)
+        ivTabDictAll = tabDictAll.getChildAt(0) as ImageView
+        tvTabDictAll = tabDictAll.getChildAt(1) as TextView
         tabDictEnVi = findViewById(R.id.tabDictEnVi)
         tabDictJp = findViewById(R.id.tabDictJp)
         tabDictKr = findViewById(R.id.tabDictKr)
@@ -102,6 +144,10 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         qaAddWord = findViewById(R.id.qaAddWord)
         cardSrsQueue = findViewById(R.id.cardSrsQueue)
 
+        cardWotd = findViewById(R.id.cardWotd)
+        tvWotdWord = findViewById(R.id.tvWotdWord)
+        tvWotdPhonetic = findViewById(R.id.tvWotdPhonetic)
+        tvWotdMeaning = findViewById(R.id.tvWotdMeaning)
         btnAudioUS = findViewById(R.id.btnAudioUS)
         btnAudioUK = findViewById(R.id.btnAudioUK)
         btnBookmarkWotd = findViewById(R.id.btnBookmarkWotd)
@@ -114,7 +160,40 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
+    private fun refreshOfflineData() {
+        val user = db.getUserByEmail(session.currentUserEmail)
+        val displayName = user?.fullname ?: session.currentUserName
+        val dailyGoal = user?.dailyGoal ?: 20
+        val totalWords = db.getNotebookWordCount()
+        tvGreeting.text = "Xin chào, $displayName 👋"
+        tvGreetingSub.text = "Offline SQLite • $totalWords từ trong kho • Mục tiêu $dailyGoal từ/ngày"
+        ProfileMediaHelper.applyAvatar(ivUserAvatar, user?.avatarPath.orEmpty())
+
+        val wotd = db.getWordOfTheDay()
+        if (wotd != null) {
+            wotdWord = wotd.word
+            isWotdBookmarked = wotd.isBookmarked
+            tvWotdWord.text = wotd.word
+            tvWotdPhonetic.text = "${wotd.phonetic} • ${wotd.pos}"
+            tvWotdMeaning.text = wotd.meaning
+            btnBookmarkWotd.setImageResource(
+                if (isWotdBookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark_white
+            )
+        }
+    }
+
+    private fun setEvent() {
         btnMenu.setOnClickListener {
             startActivity(Intent(this, MenuActivity::class.java))
             @Suppress("DEPRECATION")
@@ -122,8 +201,13 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         ivUserAvatar.setOnClickListener {
-            Toast.makeText(this, "Hồ sơ người dùng: Nguyễn Xuân Hòa", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, ProfileActivity::class.java))
         }
+
+        tabDictAll.setOnClickListener { selectDictionaryTab(0, showToast = true) }
+        tabDictEnVi.setOnClickListener { selectDictionaryTab(1, showToast = true) }
+        tabDictJp.setOnClickListener { selectDictionaryTab(2, showToast = true) }
+        tabDictKr.setOnClickListener { selectDictionaryTab(3, showToast = true) }
 
         etSearchBox.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -133,11 +217,11 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnVoiceSearch.setOnClickListener {
-            Toast.makeText(this, "Tính năng tìm kiếm bằng giọng nói AI", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Tính năng nhận diện giọng nói đang dùng bộ từ điển Offline", Toast.LENGTH_SHORT).show()
         }
 
         btnCameraSearch.setOnClickListener {
-            Toast.makeText(this, "Tính năng quét văn bản OCR qua Camera", Toast.LENGTH_SHORT).show()
+            CameraPermissionHelper.requestCameraAndOpenScanner(this, session, requestCameraPermission)
         }
 
         // Quick Actions
@@ -165,21 +249,22 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startActivity(Intent(this, AddWordActivity::class.java))
         }
 
-        // Audio pronunciation
+        // Audio pronunciation (Offline Android TTS)
         btnAudioUS.setOnClickListener {
-            speakWord("Serendipity", Locale.US)
+            speakWord(wotdWord, Locale.US)
         }
 
         btnAudioUK.setOnClickListener {
-            speakWord("Serendipity", Locale.UK)
+            speakWord(wotdWord, Locale.UK)
         }
 
-        // Bookmark toggle
+        // Bookmark toggle persisted in SQLite
         btnBookmarkWotd.setOnClickListener {
             isWotdBookmarked = !isWotdBookmarked
+            db.updateWordBookmarkByName(wotdWord, isWotdBookmarked)
             if (isWotdBookmarked) {
                 btnBookmarkWotd.setImageResource(R.drawable.ic_bookmark_gold)
-                Toast.makeText(this, "Đã lưu 'Serendipity' vào Sổ tay", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Đã lưu '$wotdWord' vào Sổ tay Offline", Toast.LENGTH_SHORT).show()
             } else {
                 btnBookmarkWotd.setImageResource(R.drawable.ic_bookmark_white)
                 Toast.makeText(this, "Đã bỏ lưu khỏi Sổ tay", Toast.LENGTH_SHORT).show()
@@ -187,16 +272,16 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         // Click Word of the day -> Open WordDetailActivity
-        findViewById<View>(R.id.cardWotd)?.setOnClickListener {
+        cardWotd.setOnClickListener {
             val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Serendipity")
+                putExtra("EXTRA_WORD", wotdWord)
             }
             startActivity(intent)
         }
 
         // Bottom Navigation
         navHome.setOnClickListener {
-            Toast.makeText(this, "Đang ở Trang chủ", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đang ở Trang chủ (Offline SQLite)", Toast.LENGTH_SHORT).show()
         }
 
         navLookup.setOnClickListener {
@@ -220,26 +305,68 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun selectDictionaryTab(index: Int, showToast: Boolean) {
+        val activeColor = Color.WHITE
+        val inactiveColor = Color.parseColor("#64748B")
+
+        if (index == 0) {
+            tabDictAll.setBackgroundResource(R.drawable.bg_dict_active)
+            tvTabDictAll.setTextColor(activeColor)
+            ivTabDictAll.setColorFilter(activeColor)
+        } else {
+            tabDictAll.background = null
+            tvTabDictAll.setTextColor(inactiveColor)
+            ivTabDictAll.setColorFilter(inactiveColor)
+        }
+
+        val textTabs = listOf(tabDictEnVi, tabDictJp, tabDictKr)
+        textTabs.forEachIndexed { idx, tv ->
+            if (idx + 1 == index) {
+                tv.setBackgroundResource(R.drawable.bg_dict_active)
+                tv.setTextColor(activeColor)
+            } else {
+                tv.background = null
+                tv.setTextColor(inactiveColor)
+            }
+        }
+
+        if (showToast) {
+            val label = when (index) {
+                1 -> "Từ điển Anh - Việt (Offline)"
+                2 -> "Từ điển Nhật - Việt (Offline)"
+                3 -> "Từ điển Hàn - Việt (Offline)"
+                else -> "Tất cả bộ từ điển Offline"
+            }
+            Toast.makeText(this, "Đã chọn: $label", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun performSearch(query: String) {
         val q = query.trim()
         if (q.isNotEmpty()) {
-            Toast.makeText(this, "Đang tra từ điển: $q", Toast.LENGTH_SHORT).show()
+            db.addSearchHistory(q)
+            val intent = Intent(this, LookupActivity::class.java).apply {
+                putExtra("EXTRA_QUERY", q)
+            }
+            startActivity(intent)
+        } else {
+            Toast.makeText(this, "Nhập từ khóa để tra cứu Offline", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun speakWord(word: String, locale: Locale) {
-        tts?.let {
-            it.language = locale
-            it.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
-            Toast.makeText(this, "Phát âm [$locale]: $word", Toast.LENGTH_SHORT).show()
-        } ?: run {
-            Toast.makeText(this, "Phát âm: $word", Toast.LENGTH_SHORT).show()
+        if (isTtsReady && tts != null) {
+            tts?.language = locale
+            tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
         }
+        Toast.makeText(this, "Phát âm Offline [${locale.country}]: $word", Toast.LENGTH_SHORT).show()
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            val defaultLocale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            val result = tts?.setLanguage(defaultLocale)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 

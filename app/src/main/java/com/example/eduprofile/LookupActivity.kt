@@ -1,8 +1,13 @@
 package com.example.eduprofile
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -12,12 +17,22 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.CameraPermissionHelper
+import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
 class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
+    private lateinit var wordsContainer: LinearLayout
+    private var tvInventoryCount: TextView? = null
 
     private lateinit var btnBack: FrameLayout
     private lateinit var etSearchBox: EditText
@@ -26,6 +41,8 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // Dictionary tabs
     private lateinit var tabDictAll: LinearLayout
+    private lateinit var ivTabDictAll: ImageView
+    private lateinit var tvTabDictAll: TextView
     private lateinit var tabDictEn: TextView
     private lateinit var tabDictJp: TextView
 
@@ -45,14 +62,11 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var chipRecent5: TextView
     private lateinit var chipRecent6: TextView
 
-    // Actions & Cards
+    // Actions & Static Placeholder Cards
     private lateinit var btnAddNewWord: TextView
-    private lateinit var btnAudioWord1: FrameLayout
-    private lateinit var btnAudioWord2: FrameLayout
-    private lateinit var btnAudioWord3: FrameLayout
-    private lateinit var btnBookmarkWord1: ImageView
-    private lateinit var btnBookmarkWord2: ImageView
-    private lateinit var btnBookmarkWord3: ImageView
+    private lateinit var cardWord1: CardView
+    private lateinit var cardWord2: CardView
+    private lateinit var cardWord3: CardView
 
     // Bottom Navigation
     private lateinit var navHome: LinearLayout
@@ -62,39 +76,72 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
     private var tts: TextToSpeech? = null
-    private var isWord1Bookmarked = true
-    private var isWord2Bookmarked = true
-    private var isWord3Bookmarked = true
+    private var isTtsReady = false
+    private var selectedPosFilter = "ALL"
+    private var allWords: List<AppDatabaseHelper.WordRecord> = emptyList()
+
+    private val requestCameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            session.cameraEnabled = true
+            startActivity(Intent(this, CameraScannerActivity::class.java))
+        } else {
+            session.cameraEnabled = false
+            Toast.makeText(
+                this,
+                "Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    companion object {
+        const val EXTRA_QUERY = "EXTRA_QUERY"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_lookup)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
+        setControl()
+        setupWindowInsets()
+        setEvent()
+        selectDictionaryTab(0, showToast = false)
+        loadOfflineData()
+
+        val initialQuery = intent.getStringExtra("EXTRA_QUERY").orEmpty().trim()
+        if (initialQuery.isNotEmpty()) {
+            setSearchQuery(initialQuery)
         }
 
         tts = TextToSpeech(this, this)
-
-        initViews()
-        setupListeners()
     }
 
-    private fun initViews() {
+    override fun onResume() {
+        super.onResume()
+        loadOfflineData()
+    }
+
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
+
         btnBack = findViewById(R.id.btnBack)
         etSearchBox = findViewById(R.id.etSearchBox)
         btnVoiceSearch = findViewById(R.id.btnVoiceSearch)
         btnCameraSearch = findViewById(R.id.btnCameraSearch)
 
         tabDictAll = findViewById(R.id.tabDictAll)
+        ivTabDictAll = tabDictAll.getChildAt(0) as ImageView
+        tvTabDictAll = tabDictAll.getChildAt(1) as TextView
         tabDictEn = findViewById(R.id.tabDictEn)
         tabDictJp = findViewById(R.id.tabDictJp)
 
@@ -113,12 +160,11 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         chipRecent6 = findViewById(R.id.chipRecent6)
 
         btnAddNewWord = findViewById(R.id.btnAddNewWord)
-        btnAudioWord1 = findViewById(R.id.btnAudioWord1)
-        btnAudioWord2 = findViewById(R.id.btnAudioWord2)
-        btnAudioWord3 = findViewById(R.id.btnAudioWord3)
-        btnBookmarkWord1 = findViewById(R.id.btnBookmarkWord1)
-        btnBookmarkWord2 = findViewById(R.id.btnBookmarkWord2)
-        btnBookmarkWord3 = findViewById(R.id.btnBookmarkWord3)
+        tvInventoryCount = (btnAddNewWord.parent as? LinearLayout)?.getChildAt(0) as? TextView
+        cardWord1 = findViewById(R.id.cardWord1)
+        cardWord2 = findViewById(R.id.cardWord2)
+        cardWord3 = findViewById(R.id.cardWord3)
+        wordsContainer = cardWord1.parent as LinearLayout
 
         navHome = findViewById(R.id.navHome)
         navLookup = findViewById(R.id.navLookup)
@@ -128,10 +174,37 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
-    private fun setupListeners() {
-        btnBack.setOnClickListener {
-            finish()
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
         }
+    }
+
+    private fun setEvent() {
+        btnBack.setOnClickListener { finish() }
+
+        tabDictAll.setOnClickListener { selectDictionaryTab(0, showToast = true) }
+        tabDictEn.setOnClickListener { selectDictionaryTab(1, showToast = true) }
+        tabDictJp.setOnClickListener { selectDictionaryTab(2, showToast = true) }
+
+        chipFilterAll.setOnClickListener { selectPosFilter("ALL", chipFilterAll) }
+        chipFilterNoun.setOnClickListener { selectPosFilter("Danh từ", chipFilterNoun) }
+        chipFilterVerb.setOnClickListener { selectPosFilter("Động từ", chipFilterVerb) }
+        chipFilterAdj.setOnClickListener { selectPosFilter("Tính từ", chipFilterAdj) }
+        chipFilterIdiom.setOnClickListener { selectPosFilter("Idiom", chipFilterIdiom) }
+
+        etSearchBox.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                renderFilteredWords(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
         etSearchBox.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -141,85 +214,39 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnVoiceSearch.setOnClickListener {
-            Toast.makeText(this, "Tìm kiếm bằng giọng nói AI", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Tìm kiếm bằng giọng nói đang dùng từ điển Offline", Toast.LENGTH_SHORT).show()
         }
 
         btnCameraSearch.setOnClickListener {
-            Toast.makeText(this, "Quét văn bản OCR qua Camera", Toast.LENGTH_SHORT).show()
+            CameraPermissionHelper.requestCameraAndOpenScanner(this, session, requestCameraPermission)
         }
 
-        // Recent search chips click
-        chipRecent1.setOnClickListener { setSearchQuery("Serendipity") }
-        chipRecent2.setOnClickListener { setSearchQuery("Idempotent") }
-        chipRecent3.setOnClickListener { setSearchQuery("Ephemeral") }
-        chipRecent4.setOnClickListener { setSearchQuery("Pragmatic") }
-        chipRecent5.setOnClickListener { setSearchQuery("Ubiquitous") }
-        chipRecent6.setOnClickListener { setSearchQuery("Resilience") }
+        val recentChips = listOf(chipRecent1, chipRecent2, chipRecent3, chipRecent4, chipRecent5, chipRecent6)
+        recentChips.forEach { chip ->
+            chip.setOnClickListener {
+                setSearchQuery(chip.text.toString())
+            }
+        }
 
         btnClearHistory.setOnClickListener {
-            Toast.makeText(this, "Đã xóa lịch sử tra cứu gần đây", Toast.LENGTH_SHORT).show()
+            db.clearSearchHistory()
+            recentChips.forEach { it.visibility = View.GONE }
+            Toast.makeText(this, "Đã xóa lịch sử tra cứu Offline", Toast.LENGTH_SHORT).show()
         }
 
         btnAddNewWord.setOnClickListener {
             startActivity(Intent(this, AddWordActivity::class.java))
         }
 
-        // Open Word Details
-        findViewById<View>(R.id.cardWord1)?.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Serendipity")
-            }
-            startActivity(intent)
-        }
-
-        findViewById<View>(R.id.cardWord2)?.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Resilient")
-            }
-            startActivity(intent)
-        }
-
-        findViewById<View>(R.id.cardWord3)?.setOnClickListener {
-            val intent = Intent(this, WordDetailActivity::class.java).apply {
-                putExtra("EXTRA_WORD", "Idempotent")
-            }
-            startActivity(intent)
-        }
-
-        // Audio pronunciation
-        btnAudioWord1.setOnClickListener { speakWord("Serendipity") }
-        btnAudioWord2.setOnClickListener { speakWord("Resilient") }
-        btnAudioWord3.setOnClickListener { speakWord("Idempotent") }
-
-        // Bookmark buttons
-        btnBookmarkWord1.setOnClickListener {
-            isWord1Bookmarked = !isWord1Bookmarked
-            btnBookmarkWord1.setImageResource(if (isWord1Bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
-            Toast.makeText(this, if (isWord1Bookmarked) "Đã lưu 'Serendipity'" else "Đã bỏ lưu 'Serendipity'", Toast.LENGTH_SHORT).show()
-        }
-
-        btnBookmarkWord2.setOnClickListener {
-            isWord2Bookmarked = !isWord2Bookmarked
-            btnBookmarkWord2.setImageResource(if (isWord2Bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
-            Toast.makeText(this, if (isWord2Bookmarked) "Đã lưu 'Resilient'" else "Đã bỏ lưu 'Resilient'", Toast.LENGTH_SHORT).show()
-        }
-
-        btnBookmarkWord3.setOnClickListener {
-            isWord3Bookmarked = !isWord3Bookmarked
-            btnBookmarkWord3.setImageResource(if (isWord3Bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
-            Toast.makeText(this, if (isWord3Bookmarked) "Đã lưu 'Idempotent'" else "Đã bỏ lưu 'Idempotent'", Toast.LENGTH_SHORT).show()
-        }
-
-        // Bottom Navigation
         navHome.setOnClickListener {
             val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             startActivity(intent)
             finish()
         }
 
         navLookup.setOnClickListener {
-            Toast.makeText(this, "Đang ở màn hình Tra cứu", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đang ở màn hình Tra cứu Offline", Toast.LENGTH_SHORT).show()
         }
 
         navNotebook.setOnClickListener {
@@ -229,15 +256,424 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         navSRS.setOnClickListener {
             startActivity(Intent(this, FlashcardActivity::class.java))
+            finish()
         }
 
         navStats.setOnClickListener {
             startActivity(Intent(this, StatsActivity::class.java))
+            finish()
         }
 
         navAccount.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
+            finish()
         }
+    }
+
+    private fun loadOfflineData() {
+        allWords = db.getDictionaryWords()
+        tvInventoryCount?.text = "Tất cả từ vựng trong kho (${allWords.size})"
+
+        val history = db.getRecentSearches(6)
+        val recentChips = listOf(chipRecent1, chipRecent2, chipRecent3, chipRecent4, chipRecent5, chipRecent6)
+        recentChips.forEachIndexed { idx, chip ->
+            if (idx < history.size) {
+                chip.text = history[idx]
+                chip.visibility = View.VISIBLE
+            } else {
+                chip.visibility = View.GONE
+            }
+        }
+
+        renderFilteredWords(etSearchBox.text?.toString().orEmpty())
+    }
+
+    private fun renderFilteredWords(rawQuery: String) {
+        // Hide static XML mock cards and clear previous dynamic cards
+        cardWord1.visibility = View.GONE
+        cardWord2.visibility = View.GONE
+        cardWord3.visibility = View.GONE
+
+        for (i in wordsContainer.childCount - 1 downTo 0) {
+            val child = wordsContainer.getChildAt(i)
+            if (child.tag == "dynamic_lookup_card") {
+                wordsContainer.removeViewAt(i)
+            }
+        }
+
+        val q = rawQuery.trim().lowercase(Locale.getDefault())
+        val filtered = allWords.filter { item ->
+            val matchPos = selectedPosFilter == "ALL" || item.pos.equals(selectedPosFilter, ignoreCase = true)
+            val matchQuery = q.isEmpty() ||
+                item.word.lowercase(Locale.getDefault()).contains(q) ||
+                item.meaning.lowercase(Locale.getDefault()).contains(q) ||
+                item.phonetic.lowercase(Locale.getDefault()).contains(q) ||
+                item.pos.lowercase(Locale.getDefault()).contains(q) ||
+                item.topic.lowercase(Locale.getDefault()).contains(q)
+            matchPos && matchQuery
+        }.sortedByDescending { item ->
+            if (q.isEmpty()) 0
+            else if (item.word.equals(q, ignoreCase = true)) 3
+            else if (item.word.startsWith(q, ignoreCase = true)) 2
+            else 1
+        }
+
+        if (filtered.isEmpty()) {
+            val emptyBox = LinearLayout(this).apply {
+                tag = "dynamic_lookup_card"
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                val pad = dp(20)
+                setPadding(pad, pad, pad, pad)
+            }
+            emptyBox.addView(TextView(this).apply {
+                text = "Không tìm thấy từ \"$rawQuery\" trong từ điển Offline."
+                setTextColor(Color.parseColor("#64748B"))
+                textSize = 13.5f
+                gravity = Gravity.CENTER
+            })
+            if (rawQuery.trim().isNotEmpty()) {
+                emptyBox.addView(TextView(this).apply {
+                    text = "+ Thêm từ \"${rawQuery.trim()}\" vào từ điển ngay"
+                    setBackgroundResource(R.drawable.bg_chip_purple)
+                    setTextColor(Color.WHITE)
+                    textSize = 13f
+                    setTypeface(null, Typeface.BOLD)
+                    setPadding(dp(16), dp(10), dp(16), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(12) }
+                    setOnClickListener {
+                        startActivity(Intent(this@LookupActivity, AddWordActivity::class.java).apply {
+                            putExtra(AddWordActivity.EXTRA_PREFILL_WORD, rawQuery.trim())
+                        })
+                    }
+                })
+            }
+            wordsContainer.addView(emptyBox)
+            return
+        }
+
+        if (q.isNotEmpty()) {
+            wordsContainer.addView(buildSearchSummaryBanner(filtered.first(), rawQuery.trim(), filtered.size))
+        }
+
+        filtered.forEach { item ->
+            wordsContainer.addView(buildWordCard(item))
+        }
+    }
+
+    private fun buildSearchSummaryBanner(
+        best: AppDatabaseHelper.WordRecord,
+        query: String,
+        totalMatches: Int
+    ): CardView {
+        val card = CardView(this).apply {
+            tag = "dynamic_lookup_card"
+            radius = dp(18).toFloat()
+            cardElevation = dp(4).toFloat()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        }
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card_profile_gradient)
+            val p = dp(16)
+            setPadding(p, p, p, p)
+        }
+
+        box.addView(TextView(this).apply {
+            text = "KẾT QUẢ TRA CỨU NHANH ($totalMatches từ khớp \"$query\")"
+            setTextColor(Color.parseColor("#E9D5FF"))
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+        })
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) }
+        }
+        header.addView(TextView(this).apply {
+            text = best.word
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+        })
+        if (best.phonetic.isNotEmpty()) {
+            header.addView(TextView(this).apply {
+                text = "  ${best.phonetic}"
+                setTextColor(Color.parseColor("#FDE68A"))
+                textSize = 14f
+            })
+        }
+        box.addView(header)
+
+        box.addView(TextView(this).apply {
+            text = "Thể loại từ: ${best.pos}${if (best.cefr.isNotEmpty()) "  •  Cấp độ ${best.cefr}" else ""}"
+            setTextColor(Color.parseColor("#F5F3FF"))
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(4) }
+        })
+
+        box.addView(TextView(this).apply {
+            text = "Ngữ nghĩa: ${best.meaning}"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) }
+        })
+
+        if (!best.isInNotebook) {
+            val btnSave = TextView(this).apply {
+                text = "+ Lưu vào Sổ tay cá nhân"
+                setBackgroundResource(R.drawable.bg_translucent_pill)
+                setTextColor(Color.WHITE)
+                textSize = 12.5f
+                setTypeface(null, Typeface.BOLD)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+                setOnClickListener {
+                    db.addWordToNotebook(best.id)
+                    Toast.makeText(this@LookupActivity, "Đã lưu '${best.word}' vào Sổ tay!", Toast.LENGTH_SHORT).show()
+                    loadOfflineData()
+                }
+            }
+            box.addView(btnSave)
+        }
+
+        card.addView(box)
+        return card
+    }
+
+    private fun buildWordCard(item: AppDatabaseHelper.WordRecord): CardView {
+        val card = CardView(this).apply {
+            tag = "dynamic_lookup_card"
+            radius = dp(18).toFloat()
+            cardElevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(12)
+            }
+            setOnClickListener {
+                val intent = Intent(this@LookupActivity, WordDetailActivity::class.java).apply {
+                    putExtra("EXTRA_WORD", item.word)
+                }
+                startActivity(intent)
+            }
+        }
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_stat_card)
+            val p = dp(16)
+            setPadding(p, p, p, p)
+        }
+
+        // Top row: Word + IPA + Audio + Bookmark
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val tvWord = TextView(this).apply {
+            text = item.word
+            setTextColor(Color.parseColor("#0F172A"))
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+        }
+        topRow.addView(tvWord)
+
+        if (item.phonetic.isNotEmpty()) {
+            val tvIpa = TextView(this).apply {
+                text = item.phonetic
+                setTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(6) }
+            }
+            topRow.addView(tvIpa)
+        }
+
+        topRow.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(1), 1f)
+        })
+
+        val btnAudio = FrameLayout(this).apply {
+            setBackgroundResource(R.drawable.bg_audio_circle)
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+            addView(ImageView(this@LookupActivity).apply {
+                setImageResource(R.drawable.ic_speaker_purple)
+                layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)
+            })
+            setOnClickListener { speakWord(item.word) }
+        }
+        topRow.addView(btnAudio)
+
+        var bookmarked = item.isBookmarked
+        val btnBookmark = ImageView(this).apply {
+            setImageResource(if (bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+                marginStart = dp(10)
+            }
+            setOnClickListener {
+                bookmarked = !bookmarked
+                db.updateWordBookmark(item.id, bookmarked)
+                setImageResource(if (bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
+                Toast.makeText(
+                    this@LookupActivity,
+                    if (bookmarked) "Đã lưu '${item.word}'" else "Đã bỏ lưu '${item.word}'",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        topRow.addView(btnBookmark)
+        body.addView(topRow)
+
+        // Badges row
+        val badgesRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        }
+        badgesRow.addView(makeBadge(item.pos))
+        if (item.cefr.isNotEmpty()) {
+            badgesRow.addView(makeBadge(item.cefr).apply {
+                (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
+            })
+        }
+        body.addView(badgesRow)
+
+        // Meaning
+        val tvMeaning = TextView(this).apply {
+            text = item.meaning
+            setTextColor(Color.parseColor("#334155"))
+            textSize = 13.5f
+            setLineSpacing(dp(2).toFloat(), 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        }
+        body.addView(tvMeaning)
+
+        // Optional mnemonic tip
+        if (item.mnemonic.isNotEmpty()) {
+            val tipRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+            tipRow.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_pencil)
+                layoutParams = LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginEnd = dp(6) }
+            })
+            tipRow.addView(TextView(this).apply {
+                text = item.mnemonic
+                setTextColor(Color.parseColor("#6339E9"))
+                textSize = 12f
+            })
+            body.addView(tipRow)
+        }
+
+        card.addView(body)
+        return card
+    }
+
+    private fun makeBadge(label: String): TextView = TextView(this).apply {
+        text = label
+        setBackgroundResource(R.drawable.bg_badge_purple)
+        setTextColor(Color.parseColor("#6339E9"))
+        textSize = 11f
+        setTypeface(null, Typeface.BOLD)
+        setPadding(dp(8), dp(3), dp(8), dp(3))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun selectDictionaryTab(index: Int, showToast: Boolean) {
+        val activeColor = Color.WHITE
+        val inactiveColor = Color.parseColor("#64748B")
+
+        if (index == 0) {
+            tabDictAll.setBackgroundResource(R.drawable.bg_dict_active)
+            tvTabDictAll.setTextColor(activeColor)
+            ivTabDictAll.setColorFilter(activeColor)
+        } else {
+            tabDictAll.background = null
+            tvTabDictAll.setTextColor(inactiveColor)
+            ivTabDictAll.setColorFilter(inactiveColor)
+        }
+
+        val tabs = listOf(tabDictEn, tabDictJp)
+        tabs.forEachIndexed { idx, tv ->
+            if (idx + 1 == index) {
+                tv.setBackgroundResource(R.drawable.bg_dict_active)
+                tv.setTextColor(activeColor)
+            } else {
+                tv.background = null
+                tv.setTextColor(inactiveColor)
+            }
+        }
+
+        if (showToast) {
+            val msg = when (index) {
+                1 -> "Đang lọc từ điển Offline: Anh - Việt"
+                2 -> "Đang lọc từ điển Offline: Nhật - Việt"
+                else -> "Đang hiển thị: Tất cả từ điển Offline"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun selectPosFilter(pos: String, activeChip: TextView) {
+        selectedPosFilter = pos
+        val chips = listOf(chipFilterAll, chipFilterNoun, chipFilterVerb, chipFilterAdj, chipFilterIdiom)
+        val inactiveTextColor = Color.parseColor("#64748B")
+
+        chips.forEach { chip ->
+            if (chip == activeChip) {
+                chip.setBackgroundResource(R.drawable.bg_chip_purple)
+                chip.setTextColor(Color.WHITE)
+            } else {
+                chip.setBackgroundResource(R.drawable.bg_chip_white)
+                chip.setTextColor(inactiveTextColor)
+            }
+        }
+        renderFilteredWords(etSearchBox.text?.toString().orEmpty())
     }
 
     private fun setSearchQuery(word: String) {
@@ -249,23 +685,27 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun performSearch(query: String) {
         val q = query.trim()
         if (q.isNotEmpty()) {
-            Toast.makeText(this, "Đang tra cứu từ vựng: $q", Toast.LENGTH_SHORT).show()
+            db.addSearchHistory(q)
+            loadOfflineData()
+            Toast.makeText(this, "Đã tra cứu Offline: $q", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun speakWord(word: String) {
-        tts?.let {
-            it.language = Locale.US
-            it.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
-            Toast.makeText(this, "Phát âm: $word", Toast.LENGTH_SHORT).show()
-        } ?: run {
-            Toast.makeText(this, "Phát âm: $word", Toast.LENGTH_SHORT).show()
+        if (isTtsReady && tts != null) {
+            tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
         }
+        Toast.makeText(this, "Phát âm Offline: $word", Toast.LENGTH_SHORT).show()
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
+            val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            val result = tts?.setLanguage(locale)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 

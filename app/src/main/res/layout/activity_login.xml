@@ -338,60 +338,12 @@
             app:layout_constraintStart_toEndOf="@id/tvDividerText"
             app:layout_constraintTop_toTopOf="@id/tvDividerText" />
 
-        <!-- Social Buttons Row: Google and GitHub -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGoogle"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="8dp"
-            android:backgroundTint="@color/white"
-            android:text="@string/social_google"
-            android:textAllCaps="false"
-            android:textColor="@color/social_btn_text"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:icon="@drawable/ic_google"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@null"
-            app:layout_constraintEnd_toStartOf="@id/btnGithub"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvDividerText"
-            app:strokeColor="@color/social_btn_stroke"
-            app:strokeWidth="1.2dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGithub"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:backgroundTint="@color/white"
-            android:text="@string/social_github"
-            android:textAllCaps="false"
-            android:textColor="@color/social_btn_text"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:icon="@drawable/ic_github"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconTint="@null"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/btnGoogle"
-            app:layout_constraintTop_toTopOf="@id/btnGoogle"
-            app:strokeColor="@color/social_btn_stroke"
-            app:strokeWidth="1.2dp" />
-
         <!-- Guest Mode Button (Offline SQLite) -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnGuestMode"
             android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_guest_btn"
             android:drawableStart="@drawable/ic_database"
             android:drawablePadding="10dp"
@@ -403,7 +355,7 @@
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/btnGoogle" />
+            app:layout_constraintTop_toBottomOf="@id/tvDividerText" />
 
         <!-- Footer: Don't have an account? Register -->
         <LinearLayout

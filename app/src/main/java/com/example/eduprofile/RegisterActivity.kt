@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.OfflineSession
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.Chip
@@ -18,6 +20,7 @@ import com.google.android.material.textfield.TextInputLayout
 
 class RegisterActivity : AppCompatActivity() {
 
+    private lateinit var mainRoot: View
     private lateinit var llBack: View
     private lateinit var tvNavLogin: TextView
 
@@ -38,22 +41,24 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var cbAgreeTerms: MaterialCheckBox
     private lateinit var btnRegister: MaterialButton
 
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_register)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
 
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.main)
         llBack = findViewById(R.id.llBack)
         tvNavLogin = findViewById(R.id.tvNavLogin)
         tilFullname = findViewById(R.id.tilFullname)
@@ -70,7 +75,15 @@ class RegisterActivity : AppCompatActivity() {
         btnRegister = findViewById(R.id.btnRegister)
     }
 
-    private fun setupListeners() {
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+
+    private fun setEvent() {
         llBack.setOnClickListener {
             finish()
         }
@@ -126,28 +139,53 @@ class RegisterActivity : AppCompatActivity() {
             isValid = false
         }
 
-        if (isValid) {
-            val selectedLevelId = cgLevel.checkedChipId
-            val selectedLevel = if (selectedLevelId != View.NO_ID) {
-                findViewById<Chip>(selectedLevelId)?.text?.toString().orEmpty()
-            } else ""
+        if (!isValid) return
 
-            val selectedGoalId = cgDailyGoal.checkedChipId
-            val selectedGoal = if (selectedGoalId != View.NO_ID) {
-                findViewById<Chip>(selectedGoalId)?.text?.toString().orEmpty()
-            } else ""
-
-            Toast.makeText(
-                this,
-                "${getString(R.string.msg_register_success)}\nTrình độ: $selectedLevel - Mục tiêu: $selectedGoal",
-                Toast.LENGTH_SHORT
-            ).show()
-
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+        if (db.getUserByEmail(email) != null) {
+            tilEmail.error = "Email này đã được đăng ký trong hệ thống Offline"
+            return
         }
+
+        val selectedLevelId = cgLevel.checkedChipId
+        val selectedLevel = if (selectedLevelId != View.NO_ID) {
+            findViewById<Chip>(selectedLevelId)?.text?.toString().orEmpty()
+        } else "Trung cấp (B1 - B2)"
+
+        val selectedGoalId = cgDailyGoal.checkedChipId
+        val selectedGoalText = if (selectedGoalId != View.NO_ID) {
+            findViewById<Chip>(selectedGoalId)?.text?.toString().orEmpty()
+        } else "20 từ / ngày"
+        val dailyGoal = selectedGoalText.filter { it.isDigit() }.toIntOrNull() ?: 20
+
+        val created = db.registerUser(
+            fullname = fullname,
+            email = email,
+            password = password,
+            level = selectedLevel,
+            dailyGoal = dailyGoal
+        )
+        if (!created) {
+            Toast.makeText(this, "Không thể tạo tài khoản cục bộ, vui lòng thử lại!", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        session.saveLoginSession(
+            email = email,
+            fullname = fullname,
+            role = "USER",
+            remember = true
+        )
+
+        Toast.makeText(
+            this,
+            "${getString(R.string.msg_register_success)}\nTrình độ: $selectedLevel - Mục tiêu: $selectedGoalText",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        val intent = Intent(this, HomeActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
     }
 }
 

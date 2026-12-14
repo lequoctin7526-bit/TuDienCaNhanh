@@ -529,6 +529,59 @@
                         app:trackTint="#EAE4FC" />
                 </LinearLayout>
 
+                <!-- Item 8B: Camera quét từ (Mặc định tắt) -->
+                <LinearLayout
+                    android:id="@+id/menuItemCamera"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/bg_menu_item_ripple"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="Camera quét từ"
+                        android:src="@drawable/ic_camera"
+                        app:tint="#2563EB" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Camera quét từ (Mặc định tắt)"
+                            android:textColor="#1F2937"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Yêu cầu cấp quyền Camera khi bật"
+                            android:textColor="#6B7280"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchCameraMenu"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        app:thumbTint="@color/primary_purple"
+                        app:trackTint="#EAE4FC" />
+                </LinearLayout>
+
                 <!-- Item 9: Giao diện Ban đêm (Dark Mode) -->
                 <LinearLayout
                     android:id="@+id/menuItemDarkMode"

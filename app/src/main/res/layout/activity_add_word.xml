@@ -668,19 +668,6 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Contribute Checkbox -->
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/cbContributeSystem"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:checked="true"
-                android:text="Đóng góp từ này lên Kho từ Hệ thống (Chờ Admin duyệt)"
-                android:textColor="#0F172A"
-                android:textSize="12.5sp"
-                android:textStyle="bold"
-                app:buttonTint="@color/admin_orange" />
-
             <!-- Submit Button -->
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnSubmitWord"

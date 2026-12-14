@@ -15,9 +15,14 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.cardview.widget.CardView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
 class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
@@ -40,6 +45,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     )
 
     // Views - Header & Progress
+    private lateinit var mainRoot: View
     private lateinit var btnBack: FrameLayout
     private lateinit var btnShuffle: FrameLayout
     private lateinit var tabModeFlashcard: LinearLayout
@@ -86,6 +92,8 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var btnBackHome: AppCompatButton
 
     // Data & State
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
     private val flashcardList = ArrayList<FlashcardItem>()
     private var currentIndex = 0
     private var isFlipped = false
@@ -95,197 +103,50 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_flashcard)
 
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
         initData()
-        initViews()
-        setupListeners()
+        setControl()
+        setupWindowInsets()
+        setEvent()
         setupCameraDistance()
 
-        // Khởi tạo TextToSpeech
         tts = TextToSpeech(this, this)
 
-        // Hiển thị thẻ đầu tiên
         showCard(currentIndex)
     }
 
     private fun initData() {
         flashcardList.clear()
-        flashcardList.add(
-            FlashcardItem(
-                id = 1,
-                word = "Serendipity",
-                phonetic = "/ˌser.ənˈdɪp.ə.ti/",
-                pos = "Danh từ",
-                cefr = "C1",
-                topic = "IELTS Academic",
-                meaning = "Sự tình cờ may mắn; khả năng tình cờ phát hiện ra những điều thú vị, có giá trị ngoài mong đợi.",
-                exampleEn = "\"Finding this charming coffee shop was pure serendipity on a rainy morning.\"",
-                exampleVi = "→ Việc tìm thấy quán cà phê xinh đẹp này là một sự tình cờ may mắn thuần túy vào một buổi sáng mưa.",
-                mnemonic = "Mẹo nhớ: \"Se-ren-đi-pi-ty\" -> Đi dạo (đi) gặp chuyện vui vẻ, bất ngờ.",
-                easeFactor = 2.5f,
-                intervalDays = 4,
-                repetitions = 2,
-                isBookmarked = true
+        val words = db.getNotebookWords()
+        words.forEach { w ->
+            flashcardList.add(
+                FlashcardItem(
+                    id = w.id,
+                    word = w.word,
+                    phonetic = w.phonetic,
+                    pos = w.pos,
+                    cefr = w.cefr,
+                    topic = w.topic,
+                    meaning = w.meaning,
+                    exampleEn = if (w.exampleEn.isNotEmpty()) "\"${w.exampleEn}\"" else "\"${w.word}\"",
+                    exampleVi = if (w.exampleVi.isNotEmpty()) "→ ${w.exampleVi}" else "→ Từ vựng cá nhân lưu Offline.",
+                    mnemonic = w.mnemonic.ifEmpty { "Mẹo nhớ: Chưa có ghi chú." },
+                    easeFactor = w.easeFactor,
+                    intervalDays = w.intervalDays,
+                    repetitions = w.repetitions,
+                    isBookmarked = w.isBookmarked
+                )
             )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 2,
-                word = "Ephemeral",
-                phonetic = "/ɪˈfem.ər.əl/",
-                pos = "Tính từ",
-                cefr = "C1",
-                topic = "IELTS Academic",
-                meaning = "Phù du, chóng tàn, chỉ tồn tại hoặc kéo dài trong một thời gian rất ngắn ngủi.",
-                exampleEn = "\"The ephemeral beauty of cherry blossoms lasts for just a few days each spring.\"",
-                exampleVi = "→ Vẻ đẹp phù du của hoa anh đào chỉ kéo dài vài ngày ngắn ngủi mỗi độ xuân về.",
-                mnemonic = "Mẹo nhớ: \"E-phe-me-ral\" -> Phù du như một giấc mơ thoáng qua.",
-                easeFactor = 2.4f,
-                intervalDays = 1,
-                repetitions = 1
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 3,
-                word = "Idempotent",
-                phonetic = "/ˌaɪ.dɛmˈpoʊ.tənt/",
-                pos = "Tính từ",
-                cefr = "C2",
-                topic = "Chuyên ngành IT",
-                meaning = "(Toán / IT) Lũy đẳng; đặc tính của một thao tác mà dù thực hiện 1 lần hay nhiều lần đều cho kết quả giống hệt nhau.",
-                exampleEn = "\"HTTP GET and PUT methods are designed to be idempotent in RESTful architecture.\"",
-                exampleVi = "→ Các phương thức HTTP GET và PUT được thiết kế lũy đẳng trong kiến trúc RESTful.",
-                mnemonic = "Mẹo nhớ: \"Idem\" (giống nhau) + \"potent\" (năng lực) -> Bao lần làm cũng y nguyên.",
-                easeFactor = 2.6f,
-                intervalDays = 6,
-                repetitions = 3
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 4,
-                word = "Resilient",
-                phonetic = "/rɪˈzɪl.i.ənt/",
-                pos = "Tính từ",
-                cefr = "B2",
-                topic = "Giao tiếp hàng ngày",
-                meaning = "Kiên cường, mau hồi phục sau khó khăn, biến cố hoặc khả năng đàn hồi co giãn của vật chất.",
-                exampleEn = "\"She showed a remarkably resilient attitude after facing the startup failure.\"",
-                exampleVi = "→ Cô ấy thể hiện tinh thần kiên cường đáng kinh ngạc sau khi đối mặt thất bại khởi nghiệp.",
-                mnemonic = "Mẹo nhớ: \"Re\" (lại) + \"silient\" (bật dậy) -> Bị đẩy ngã vẫn bật dậy kiên cường.",
-                easeFactor = 2.5f,
-                intervalDays = 3,
-                repetitions = 2,
-                isBookmarked = true
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 5,
-                word = "Pragmatic",
-                phonetic = "/præɡˈmæt.ɪk/",
-                pos = "Tính từ",
-                cefr = "C1",
-                topic = "Giao tiếp hàng ngày",
-                meaning = "Thực tế, thực dụng; giải quyết vấn đề dựa trên hiệu quả thực tế thay vì lý thuyết suông.",
-                exampleEn = "\"We need a pragmatic approach to complete the product launch on time.\"",
-                exampleVi = "→ Chúng ta cần một cách tiếp cận thực tế để hoàn thành việc ra mắt sản phẩm đúng hạn.",
-                mnemonic = "Mẹo nhớ: \"Pragmatic\" -> Thực hành (practice) là trên hết, không lý thuyết suông.",
-                easeFactor = 2.5f,
-                intervalDays = 2,
-                repetitions = 1
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 6,
-                word = "Ubiquitous",
-                phonetic = "/juːˈbɪk.wə.təs/",
-                pos = "Tính từ",
-                cefr = "C1",
-                topic = "Chuyên ngành IT",
-                meaning = "Có mặt ở khắp mọi nơi, phổ biến rộng rãi khắp chốn.",
-                exampleEn = "\"Smartphones and high-speed mobile internet have become ubiquitous worldwide.\"",
-                exampleVi = "→ Điện thoại thông minh và internet di động tốc độ cao đã trở nên phổ biến khắp mọi nơi.",
-                mnemonic = "Mẹo nhớ: \"U-bi-qui-tous\" -> Đi đâu cũng gặp quầy tạp hóa quen thuộc.",
-                easeFactor = 2.7f,
-                intervalDays = 7,
-                repetitions = 3
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 7,
-                word = "Eloquent",
-                phonetic = "/ˈel.ə.kwənt/",
-                pos = "Tính từ",
-                cefr = "B2",
-                topic = "IELTS Academic",
-                meaning = "Hùng biện, lưu loát; có tài diễn đạt ý nghĩ và cảm xúc một cách thuyết phục và truyền cảm.",
-                exampleEn = "\"Her eloquent speech inspired thousands of young engineers in the conference.\"",
-                exampleVi = "→ Bài phát biểu hùng biện của cô đã truyền cảm hứng cho hàng ngàn kỹ sư trẻ trong hội nghị.",
-                mnemonic = "Mẹo nhớ: \"E-loquent\" -> Lời nói lưu loát, thanh thoát, chạm đến trái tim người nghe.",
-                easeFactor = 2.5f,
-                intervalDays = 4,
-                repetitions = 2
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 8,
-                word = "Tenacious",
-                phonetic = "/təˈneɪ.ʃəs/",
-                pos = "Tính từ",
-                cefr = "C1",
-                topic = "IELTS Academic",
-                meaning = "Bền bỉ, ngoan cường, kiên trì theo đuổi mục tiêu đến cùng mà không bao giờ bỏ cuộc.",
-                exampleEn = "\"His tenacious investigation finally brought the truth to light after years.\"",
-                exampleVi = "→ Cuộc điều tra kiên trì của anh cuối cùng đã đưa sự thật ra ánh sáng sau nhiều năm.",
-                mnemonic = "Mẹo nhớ: \"Te-na-cious\" -> Bền bỉ như mầm cây bám chặt trên vách đá.",
-                easeFactor = 2.4f,
-                intervalDays = 2,
-                repetitions = 1
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 9,
-                word = "Synchronous",
-                phonetic = "/ˈsɪŋ.krə.nəs/",
-                pos = "Tính từ",
-                cefr = "B2",
-                topic = "Chuyên ngành IT",
-                meaning = "(Công nghệ) Đồng bộ; các tiến trình xảy ra cùng một thời điểm hoặc tuần tự chờ kết quả của nhau.",
-                exampleEn = "\"Synchronous network calls can block the main UI thread in Android applications.\"",
-                exampleVi = "→ Các lệnh gọi mạng đồng bộ có thể làm nghẽn luồng giao diện chính trong ứng dụng Android.",
-                mnemonic = "Mẹo nhớ: \"Syn\" (cùng) + \"chron\" (thời gian) -> Cùng nhịp thời gian đồng bộ.",
-                easeFactor = 2.5f,
-                intervalDays = 3,
-                repetitions = 2
-            )
-        )
-        flashcardList.add(
-            FlashcardItem(
-                id = 10,
-                word = "Ambivalent",
-                phonetic = "/æmˈbɪv.ə.lənt/",
-                pos = "Tính từ",
-                cefr = "C1",
-                topic = "Idioms & Phrasal",
-                meaning = "Mâu thuẫn trong cảm xúc; vừa thích lại vừa không thích, lưỡng lự chưa dứt khoát.",
-                exampleEn = "\"He felt ambivalent about taking the promotion because it required frequent travel.\"",
-                exampleVi = "→ Anh cảm thấy vừa mừng vừa lo về việc thăng chức vì công việc yêu cầu công tác liên tục.",
-                mnemonic = "Mẹo nhớ: \"Ambi\" (hai phía) + \"valent\" -> Tâm trí giằng xé giữa hai ngả đường.",
-                easeFactor = 2.5f,
-                intervalDays = 1,
-                repetitions = 1
-            )
-        )
+        }
     }
 
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainFlashcard)
         btnBack = findViewById(R.id.btnBack)
         btnShuffle = findViewById(R.id.btnShuffle)
         tabModeFlashcard = findViewById(R.id.tabModeFlashcard)
@@ -299,7 +160,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         cardBack = findViewById(R.id.cardBack)
         cardCompletion = findViewById(R.id.cardCompletion)
 
-        // Front views
         badgePosFront = findViewById(R.id.badgePosFront)
         badgeCefrFront = findViewById(R.id.badgeCefrFront)
         badgeTopicFront = findViewById(R.id.badgeTopicFront)
@@ -308,7 +168,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvPhoneticFront = findViewById(R.id.tvPhoneticFront)
         btnSpeakFront = findViewById(R.id.btnSpeakFront)
 
-        // Back views
         tvWordBack = findViewById(R.id.tvWordBack)
         tvPhoneticBack = findViewById(R.id.tvPhoneticBack)
         btnSpeakBack = findViewById(R.id.btnSpeakBack)
@@ -318,7 +177,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvMnemonicBack = findViewById(R.id.tvMnemonicBack)
         tvSrsStatsBack = findViewById(R.id.tvSrsStatsBack)
 
-        // Rating views
         ratingPrompt = findViewById(R.id.ratingPrompt)
         layoutRatingSection = findViewById(R.id.layoutRatingSection)
         btnRatingAgain = findViewById(R.id.btnRatingAgain)
@@ -326,81 +184,77 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnRatingGood = findViewById(R.id.btnRatingGood)
         btnRatingEasy = findViewById(R.id.btnRatingEasy)
 
-        // Completion views
         btnRestartSession = findViewById(R.id.btnRestartSession)
         btnBackHome = findViewById(R.id.btnBackHome)
 
-        // Configure progress bar
-        progressBarSession.max = flashcardList.size
+        progressBarSession.max = maxOf(1, flashcardList.size)
+    }
+
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
     }
 
     private fun setupCameraDistance() {
-        // Tăng camera distance để góc xoay 3D có độ sâu tự nhiên, không bị biến dạng hình học
         val scale = resources.displayMetrics.density
         cardFront.cameraDistance = 8000f * scale
         cardBack.cameraDistance = 8000f * scale
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
         tabModeFlashcard.setOnClickListener {
-            Toast.makeText(this, "Đang ở chế độ Flashcard 3D", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đang ở chế độ Flashcard 3D (Offline)", Toast.LENGTH_SHORT).show()
         }
 
         tabModeQuiz.setOnClickListener {
-            val intent = Intent(this, QuizActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, QuizActivity::class.java))
             finish()
         }
 
         btnShuffle.setOnClickListener {
+            if (isAnimating || flashcardList.isEmpty()) return@setOnClickListener
             flashcardList.shuffle()
-            currentIndex = 0
-            isFlipped = false
-            showCard(currentIndex)
+            resetToActiveDeck()
             Toast.makeText(this, "Đã xáo trộn thứ tự các thẻ Flashcard 3D!", Toast.LENGTH_SHORT).show()
         }
 
-        // Tap vào thẻ (ở cả mặt trước và mặt sau) để lật 3D
         cardFront.setOnClickListener { flipCard3D() }
         cardBack.setOnClickListener { flipCard3D() }
 
-        // Loa phát âm TextToSpeech
         btnSpeakFront.setOnClickListener {
-            val item = flashcardList[currentIndex]
-            speakWord(item.word)
+            if (currentIndex in flashcardList.indices) {
+                speakWord(flashcardList[currentIndex].word)
+            }
         }
 
         btnSpeakBack.setOnClickListener {
-            val item = flashcardList[currentIndex]
-            speakWord(item.word)
+            if (currentIndex in flashcardList.indices) {
+                speakWord(flashcardList[currentIndex].word)
+            }
         }
 
-        // Đánh dấu Bookmark
         btnBookmarkFront.setOnClickListener {
+            if (currentIndex !in flashcardList.indices) return@setOnClickListener
             val item = flashcardList[currentIndex]
             item.isBookmarked = !item.isBookmarked
+            db.updateWordBookmark(item.id, item.isBookmarked)
             updateBookmarkIcon(item.isBookmarked)
-            val msg = if (item.isBookmarked) "Đã lưu vào danh sách yêu thích" else "Đã bỏ đánh dấu"
+            val msg = if (item.isBookmarked) "Đã lưu vào SQLite yêu thích" else "Đã bỏ đánh dấu"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
-        // Các nút đánh giá thuật toán SM-2 Spaced Repetition
         btnRatingAgain.setOnClickListener { handleRating(ratingScore = 1, intervalDays = 1) }
         btnRatingHard.setOnClickListener { handleRating(ratingScore = 3, intervalDays = 2) }
         btnRatingGood.setOnClickListener { handleRating(ratingScore = 4, intervalDays = 4) }
         btnRatingEasy.setOnClickListener { handleRating(ratingScore = 5, intervalDays = 7) }
 
-        // Màn hình hoàn thành
         btnRestartSession.setOnClickListener {
-            currentIndex = 0
-            isFlipped = false
-            cardCompletion.visibility = View.GONE
-            cardContainer.visibility = View.VISIBLE
-            ratingPrompt.visibility = View.VISIBLE
-            layoutRatingSection.visibility = View.VISIBLE
-            showCard(currentIndex)
+            resetToActiveDeck()
         }
 
         btnBackHome.setOnClickListener {
@@ -408,22 +262,34 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /**
-     * Hiển thị dữ liệu từ vựng cho thẻ hiện tại
-     */
+    private fun resetToActiveDeck() {
+        currentIndex = 0
+        isFlipped = false
+        cardCompletion.visibility = View.GONE
+        cardContainer.visibility = View.VISIBLE
+        ratingPrompt.visibility = View.VISIBLE
+        layoutRatingSection.visibility = View.VISIBLE
+        showCard(currentIndex)
+    }
+
     private fun showCard(index: Int) {
+        if (flashcardList.isEmpty()) {
+            showCompletionState()
+            return
+        }
         if (index < 0 || index >= flashcardList.size) return
 
         val item = flashcardList[index]
 
-        // Cập nhật Header & Progress
         tvCardCounter.text = "Thẻ ${index + 1} / ${flashcardList.size}"
         val remaining = flashcardList.size - index
         tvQueueRemaining.text = "$remaining từ cần ôn"
         progressBarSession.progress = index + 1
 
-        // Đặt lại mặt trước hiển thị
         isFlipped = false
+        cardFront.animate().cancel()
+        cardBack.animate().cancel()
+
         cardFront.visibility = View.VISIBLE
         cardFront.alpha = 1f
         cardFront.rotationY = 0f
@@ -434,7 +300,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         cardBack.rotationY = 0f
         cardBack.translationX = 0f
 
-        // Đổ dữ liệu Mặt Trước
         badgePosFront.text = item.pos
         badgeCefrFront.text = item.cefr
         badgeTopicFront.text = item.topic
@@ -442,7 +307,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvPhoneticFront.text = item.phonetic
         updateBookmarkIcon(item.isBookmarked)
 
-        // Đổ dữ liệu Mặt Sau
         tvWordBack.text = item.word
         tvPhoneticBack.text = item.phonetic
         tvMeaningBack.text = item.meaning
@@ -460,9 +324,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /**
-     * Hiệu ứng Lật thẻ 3D (Flip 3D) quanh trục Y mượt mà
-     */
     private fun flipCard3D() {
         if (isAnimating) return
         isAnimating = true
@@ -470,7 +331,6 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val halfDuration = 220L
 
         if (!isFlipped) {
-            // LẬT TỪ TRƯỚC SANG SAU
             val animFrontOut = ObjectAnimator.ofFloat(cardFront, "rotationY", 0f, 90f).apply {
                 duration = halfDuration
                 interpolator = AccelerateInterpolator()
@@ -478,6 +338,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             animFrontOut.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
+                    if (isFinishing || isDestroyed) return
                     cardFront.visibility = View.GONE
                     cardBack.visibility = View.VISIBLE
                     cardBack.rotationY = -90f
@@ -496,9 +357,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             })
             animFrontOut.start()
-
         } else {
-            // LẬT TỪ SAU TRỞ LẠI TRƯỚC
             val animBackOut = ObjectAnimator.ofFloat(cardBack, "rotationY", 0f, 90f).apply {
                 duration = halfDuration
                 interpolator = AccelerateInterpolator()
@@ -506,6 +365,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             animBackOut.addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
+                    if (isFinishing || isDestroyed) return
                     cardBack.visibility = View.GONE
                     cardFront.visibility = View.VISIBLE
                     cardFront.rotationY = -90f
@@ -527,52 +387,64 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /**
-     * Xử lý đánh giá theo thuật toán Spaced Repetition SM-2
-     */
     private fun handleRating(ratingScore: Int, intervalDays: Int) {
-        if (isAnimating) return
+        if (isAnimating || currentIndex !in flashcardList.indices) return
 
         val currentItem = flashcardList[currentIndex]
         currentItem.repetitions += 1
         currentItem.intervalDays = intervalDays
 
-        // Cập nhật hệ số EF (Ease Factor) theo công thức SM-2: EF' = EF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
         val q = ratingScore
         val newEf = currentItem.easeFactor + (0.1f - (5 - q) * (0.08f + (5 - q) * 0.02f))
         currentItem.easeFactor = maxOf(1.3f, newEf)
 
+        val newStatus = when {
+            ratingScore >= 4 && currentItem.repetitions >= 3 -> "MASTERED"
+            else -> "LEARNING"
+        }
+
+        // Persist SM-2 progress & user stats offline in SQLite
+        db.updateWordSrs(
+            wordId = currentItem.id,
+            easeFactor = currentItem.easeFactor,
+            intervalDays = currentItem.intervalDays,
+            repetitions = currentItem.repetitions,
+            status = newStatus
+        )
+        db.addUserProgress(session.currentUserEmail, xpDelta = 5, reviewedDelta = 1)
+
         val activeCard = if (isFlipped) cardBack else cardFront
 
-        // Hiệu ứng trượt thẻ ra ngoài (Slide Out) sang trái
         isAnimating = true
         activeCard.animate()
+            .setListener(null)
             .translationX(-500f)
             .alpha(0f)
             .setDuration(200L)
-            .setListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    activeCard.translationX = 0f
-                    activeCard.alpha = 1f
-                    isAnimating = false
+            .withEndAction {
+                if (isFinishing || isDestroyed) return@withEndAction
+                activeCard.translationX = 0f
+                activeCard.alpha = 1f
 
-                    currentIndex++
-                    if (currentIndex < flashcardList.size) {
-                        showCard(currentIndex)
-                        // Hiệu ứng thẻ mới trượt vào từ phải
-                        cardFront.translationX = 500f
-                        cardFront.alpha = 0f
-                        cardFront.animate()
-                            .translationX(0f)
-                            .alpha(1f)
-                            .setDuration(220L)
-                            .start()
-                    } else {
-                        // Đã hoàn thành toàn bộ hàng đợi ôn tập hôm nay
-                        showCompletionState()
-                    }
+                currentIndex++
+                if (currentIndex < flashcardList.size) {
+                    showCard(currentIndex)
+                    cardFront.translationX = 500f
+                    cardFront.alpha = 0f
+                    cardFront.animate()
+                        .setListener(null)
+                        .translationX(0f)
+                        .alpha(1f)
+                        .setDuration(220L)
+                        .withEndAction {
+                            isAnimating = false
+                        }
+                        .start()
+                } else {
+                    isAnimating = false
+                    showCompletionState()
                 }
-            })
+            }
             .start()
     }
 
@@ -585,34 +457,33 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         tvCardCounter.text = "Hoàn thành 100%"
         tvQueueRemaining.text = "0 từ còn lại"
-        progressBarSession.progress = flashcardList.size
+        progressBarSession.progress = progressBarSession.max
 
-        Toast.makeText(this, "Chúc mừng! Bạn đã hoàn thành phiên ôn tập Flashcard 3D! 🎉", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Đã lưu tiến độ SM-2 vào SQLite Offline! 🎉", Toast.LENGTH_LONG).show()
     }
 
-    /**
-     * Phát âm TextToSpeech chuẩn US
-     */
     private fun speakWord(word: String) {
         if (isTtsReady && tts != null) {
+            tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
             tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "FlashcardTTS")
         } else {
-            Toast.makeText(this, "Đang phát âm: $word", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đang phát âm Offline: $word", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale.US)
+            val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            val result = tts?.setLanguage(locale)
             isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 
     override fun onDestroy() {
-        if (tts != null) {
-            tts?.stop()
-            tts?.shutdown()
-        }
+        cardFront.animate().cancel()
+        cardBack.animate().cancel()
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }

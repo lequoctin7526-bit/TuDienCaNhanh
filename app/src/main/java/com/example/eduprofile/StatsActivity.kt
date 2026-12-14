@@ -18,8 +18,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.OfflineSession
 
 class StatsActivity : AppCompatActivity() {
+
+    private lateinit var mainRoot: View
+    private lateinit var scrollContainer: View
+    private lateinit var bottomNavContainer: LinearLayout
 
     // Header
     private lateinit var tvHeaderTitle: TextView
@@ -74,17 +80,21 @@ class StatsActivity : AppCompatActivity() {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
-    // Data Stats Mock
-    private val streakDays = 18
-    private val streakRecord = 24
-    private val todayReviewed = 14
-    private val todayTarget = 20
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
+    private var daysAnimator: ValueAnimator? = null
+    private var flamePulseAnimator: ObjectAnimator? = null
 
-    private val countNew = 2
-    private val countLearning = 4
-    private val countMastered = 2
+    private var streakDays = 18
+    private var streakRecord = 24
+    private var todayReviewed = 14
+    private var todayTarget = 20
 
-    private val weeklyCounts = listOf(
+    private var countNew = 0
+    private var countLearning = 0
+    private var countMastered = 0
+
+    private val weeklyCounts = mutableListOf(
         Pair("Thứ 2", 15),
         Pair("Thứ 3", 22),
         Pair("Thứ 4", 12),
@@ -99,31 +109,21 @@ class StatsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_stats)
 
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
+        setControl()
         setupWindowInsets()
-        initViews()
-        setupListeners()
         bindData()
+        setEvent()
         startAnimations()
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainStats)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            findViewById<View>(R.id.scrollContainer).setPadding(
-                0,
-                systemBars.top,
-                0,
-                0
-            )
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainStats)
+        scrollContainer = findViewById(R.id.scrollContainer)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
 
-    private fun initViews() {
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle)
         tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle)
 
@@ -174,34 +174,55 @@ class StatsActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
     private fun bindData() {
-        // 1. Streak
+        val user = db.getUserByEmail(session.currentUserEmail)
+        if (user != null) {
+            streakDays = user.streakDays
+            streakRecord = user.streakRecord
+            todayReviewed = user.todayReviewed
+            todayTarget = user.dailyGoal
+            weeklyCounts[6] = Pair("Chủ nhật (Hôm nay)", todayReviewed)
+        }
+
+        val (n, l, m) = db.getMemoryCounts()
+        countNew = n
+        countLearning = l
+        countMastered = m
+
         tvStreakDays.text = "$streakDays Ngày"
         tvStreakRecord.text = getString(R.string.streak_record_format, streakRecord)
         tvStreakProgressDesc.text = getString(R.string.streak_today_progress_format, todayReviewed, todayTarget)
 
-        // 2. Memory Distribution
         val totalWords = countNew + countLearning + countMastered
         tvMemoryTitle.text = getString(R.string.label_memory_distribution_format, totalWords)
         tvCountNew.text = countNew.toString()
         tvCountLearning.text = countLearning.toString()
         tvCountMastered.text = countMastered.toString()
 
-        // 3. Weekly Total (Matching Figma: Tổng: 112 từ)
-        tvWeeklyTotal.text = "Tổng: 112 từ"
+        val weeklySum = weeklyCounts.sumOf { it.second }
+        tvWeeklyTotal.text = "Tổng: $weeklySum từ"
     }
 
-    private fun setupListeners() {
-        // Streak Card Tap
+    private fun setEvent() {
         cardStreak.setOnClickListener {
             Toast.makeText(
                 this,
-                "🔥 Bạn đang duy trì chuỗi học tập $streakDays ngày liên tục! Cố lên nhé!",
+                "🔥 Bạn đang duy trì chuỗi học tập $streakDays ngày liên tục (Offline SQLite)!",
                 Toast.LENGTH_SHORT
             ).show()
         }
 
-        // Memory Status Boxes Taps
         boxNewWords.setOnClickListener {
             Toast.makeText(this, "📚 Bạn có $countNew từ vựng mới thêm đang chờ học", Toast.LENGTH_SHORT).show()
         }
@@ -212,12 +233,12 @@ class StatsActivity : AppCompatActivity() {
             Toast.makeText(this, "⭐ Xuất sắc! Bạn đã thuộc lòng $countMastered từ vựng", Toast.LENGTH_SHORT).show()
         }
 
-        // Weekly Bar Columns Taps
         val cols = listOf(colMon, colTue, colWed, colThu, colFri, colSat, colSun)
         val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
 
         cols.forEachIndexed { index, col ->
             col.setOnClickListener {
+                if (index !in weeklyCounts.indices) return@setOnClickListener
                 val dayData = weeklyCounts[index]
                 Toast.makeText(
                     this,
@@ -225,21 +246,18 @@ class StatsActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
-                // Bounce animation on clicked bar
-                val bounceBar = bars[index]
-                val scaleUp = ObjectAnimator.ofPropertyValuesHolder(
-                    bounceBar,
+                ObjectAnimator.ofPropertyValuesHolder(
+                    bars[index],
                     PropertyValuesHolder.ofFloat("scaleY", 1f, 1.15f, 1f),
                     PropertyValuesHolder.ofFloat("scaleX", 1f, 1.15f, 1f)
                 ).apply {
                     duration = 300
                     interpolator = OvershootInterpolator()
+                    start()
                 }
-                scaleUp.start()
             }
         }
 
-        // Bottom Navigation (6 Tabs)
         navHome.setOnClickListener {
             val intent = Intent(this, HomeActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -273,17 +291,16 @@ class StatsActivity : AppCompatActivity() {
     }
 
     private fun startAnimations() {
-        // 1. Animated Days Counter (0 -> streakDays)
-        val daysAnimator = ValueAnimator.ofInt(0, streakDays)
-        daysAnimator.duration = 800
-        daysAnimator.interpolator = AccelerateDecelerateInterpolator()
-        daysAnimator.addUpdateListener { anim ->
-            tvStreakDays.text = "${anim.animatedValue} Ngày"
+        daysAnimator = ValueAnimator.ofInt(0, streakDays).apply {
+            duration = 800
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                tvStreakDays.text = "${anim.animatedValue} Ngày"
+            }
+            start()
         }
-        daysAnimator.start()
 
-        // 2. Flame Pulse Animation
-        val flamePulse = ObjectAnimator.ofPropertyValuesHolder(
+        flamePulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
             flameContainer,
             PropertyValuesHolder.ofFloat("scaleX", 1f, 1.12f, 1f),
             PropertyValuesHolder.ofFloat("scaleY", 1f, 1.12f, 1f)
@@ -291,19 +308,24 @@ class StatsActivity : AppCompatActivity() {
             duration = 1200
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
+            start()
         }
-        flamePulse.start()
 
-        // 3. Chart Bars Grow-up Animation
         val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
         bars.forEachIndexed { i, bar ->
             bar.pivotY = 105f * resources.displayMetrics.density
-            val growAnim = ObjectAnimator.ofFloat(bar, "scaleY", 0f, 1f).apply {
+            ObjectAnimator.ofFloat(bar, "scaleY", 0f, 1f).apply {
                 duration = 600 + (i * 70L)
                 interpolator = OvershootInterpolator(1.2f)
+                start()
             }
-            growAnim.start()
         }
+    }
+
+    override fun onDestroy() {
+        daysAnimator?.cancel()
+        flamePulseAnimator?.cancel()
+        super.onDestroy()
     }
 }
 

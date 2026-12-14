@@ -15,150 +15,24 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
+import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.OfflineSession
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
 
 class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
-    // Models for rich word details
-    data class ExampleItem(val en: String, val vi: String)
-    data class WordDetail(
-        val id: String,
-        val word: String,
-        val ipa: String,
-        val pos: String,
-        val cefr: String,
-        val status: String,
-        val folder: String,
-        val meaning: String,
-        val examples: List<ExampleItem>,
-        val synonyms: List<String>,
-        val antonyms: List<String>,
-        val collocations: List<String>,
-        val grammarNote: String,
-        val personalNote: String,
-        var isFavorite: Boolean = true
-    )
+    private lateinit var db: AppDatabaseHelper
+    private lateinit var session: OfflineSession
+    private lateinit var currentWord: AppDatabaseHelper.WordRecord
+    private var isBookmarked = false
 
-    private val wordDatabase = listOf(
-        WordDetail(
-            id = "w1",
-            word = "Serendipity",
-            ipa = "/ˌser.ənˈdɪp.ə.ti/",
-            pos = "Danh từ",
-            cefr = "CEFR C1",
-            status = "Đang học",
-            folder = "IELTS Reading & Academic",
-            meaning = "Sự tình cờ may mắn; khả năng phát hiện ra những điều thú vị, có giá trị một cách ngẫu nhiên.",
-            examples = listOf(
-                ExampleItem("Finding this cozy café was pure serendipity.", "Việc tìm thấy quán cà phê ấm cúng này hoàn toàn là một sự tình cờ may mắn."),
-                ExampleItem("Many scientific discoveries are a result of serendipity.", "Nhiều khám phá khoa học là kết quả của sự tình cờ may mắn.")
-            ),
-            synonyms = listOf("Chance", "Fluke", "Happy accident", "Good luck"),
-            antonyms = listOf("Misfortune", "Bad luck", "Plan"),
-            collocations = listOf("Pure serendipity (Hoàn toàn tình cờ)", "A moment of serendipity (Khoảnh khắc kỳ diệu)"),
-            grammarNote = "Danh từ không đếm được (Uncountable noun). Thường đi kèm với tính từ \"pure\" hoặc \"happy\".",
-            personalNote = "Mẹo nhớ: \"Se-ren-di-pi-ty\" -> Đi dạo (đi) gặp chuyện vui bất ngờ. Gặp lại từ này trong phim Serendipity (2001)."
-        ),
-        WordDetail(
-            id = "w2",
-            word = "Resilient",
-            ipa = "/rɪˈzɪl.i.ənt/",
-            pos = "Tính từ",
-            cefr = "CEFR B2",
-            status = "Đã thuộc",
-            folder = "Chuyên ngành IT",
-            meaning = "Kiên cường, có khả năng phục hồi nhanh chóng sau khó khăn, biến cố hoặc thay đổi (trong IT: hệ thống chịu lỗi tốt).",
-            examples = listOf(
-                ExampleItem("We need to build a resilient microservices architecture.", "Chúng ta cần xây dựng một kiến trúc microservices có khả năng chịu lỗi và phục hồi tốt."),
-                ExampleItem("Children are often much more resilient than adults think.", "Trẻ em thường kiên cường hơn nhiều so với những gì người lớn nghĩ.")
-            ),
-            synonyms = listOf("Tough", "Flexible", "Strong", "Adaptable"),
-            antonyms = listOf("Fragile", "Vulnerable", "Weak"),
-            collocations = listOf("Resilient system (Hệ thống chịu lỗi)", "Emotionally resilient (Tinh thần kiên cường)"),
-            grammarNote = "Danh từ tương ứng là Resilience (/rɪˈzɪl.jəns/).",
-            personalNote = "Hay dùng trong tài liệu System Design để chỉ hệ thống tự hồi phục khi sập node."
-        ),
-        WordDetail(
-            id = "w3",
-            word = "Idempotent",
-            ipa = "/ˌaɪ.dəmˈpəʊ.tənt/",
-            pos = "Tính từ",
-            cefr = "CEFR C2",
-            status = "Đang học",
-            folder = "Chuyên ngành IT",
-            meaning = "(Công nghệ thông tin / Toán) Lũy đẳng; tính chất của một thao tác mà dù thực hiện 1 lần hay nhiều lần đều cho ra cùng một kết quả mà không gây tác dụng phụ.",
-            examples = listOf(
-                ExampleItem("HTTP GET, PUT, and DELETE methods should be idempotent.", "Các phương thức HTTP GET, PUT và DELETE cần đảm bảo tính lũy đẳng."),
-                ExampleItem("An idempotent payment API prevents double charging.", "Một API thanh toán có tính idempotent giúp ngăn chặn việc trừ tiền hai lần.")
-            ),
-            synonyms = listOf("Unchanging", "Consistent", "Repeatable"),
-            antonyms = listOf("Non-idempotent", "Mutating"),
-            collocations = listOf("Idempotent API", "Idempotent operation", "Idempotency key"),
-            grammarNote = "Danh từ là Idempotence hoặc Idempotency.",
-            personalNote = "Câu hỏi phỏng vấn Backend cực kỳ phổ biến! Nhớ ví dụ: Bấm nút gọi thang máy nhiều lần cũng chỉ gọi 1 thang máy."
-        ),
-        WordDetail(
-            id = "w4",
-            word = "Bite the bullet",
-            ipa = "/baɪt ðə ˈbʊl.ɪt/",
-            pos = "Idiom",
-            cefr = "CEFR C1",
-            status = "Mới thêm",
-            folder = "Idioms & Phrasal Verbs",
-            meaning = "Cắn răng chịu đựng; quyết tâm đối mặt với một tình huống khó khăn không thể tránh khỏi.",
-            examples = listOf(
-                ExampleItem("I had to bite the bullet and refactor the entire legacy codebase.", "Tôi đành phải cắn răng quyết tâm viết lại toàn bộ đống code cũ kỹ đó.")
-            ),
-            synonyms = listOf("Face the music", "Grin and bear it"),
-            antonyms = listOf("Avoid", "Chicken out"),
-            collocations = listOf("Have to bite the bullet", "Decide to bite the bullet"),
-            grammarNote = "Thành ngữ (Idiom). Nguồn gốc từ thời xưa khi binh lính phải cắn viên đạn chì lúc phẫu thuật không có thuốc tê.",
-            personalNote = "Hình ảnh cắn viên đạn khi đau -> Chấp nhận làm việc khó."
-        ),
-        WordDetail(
-            id = "w5",
-            word = "Ubiquitous",
-            ipa = "/juːˈbɪk.wɪ.təs/",
-            pos = "Tính từ",
-            cefr = "CEFR C1",
-            status = "Đang học",
-            folder = "IELTS Reading & Academic",
-            meaning = "Có mặt ở khắp mọi nơi, phổ biến khắp chốn cùng một lúc.",
-            examples = listOf(
-                ExampleItem("Smartphones have become ubiquitous in modern daily life.", "Điện thoại thông minh đã trở nên phổ biến ở khắp mọi nơi trong cuộc sống hiện đại.")
-            ),
-            synonyms = listOf("Omnipresent", "Everywhere", "Pervasive", "Universal"),
-            antonyms = listOf("Rare", "Scarce"),
-            collocations = listOf("Become ubiquitous", "Ubiquitous computing (Điện toán mọi nơi)"),
-            grammarNote = "Danh từ: Ubiquity.",
-            personalNote = "Hay xuất hiện trong bài đọc IELTS Reading chủ đề Công nghệ & Môi trường."
-        ),
-        WordDetail(
-            id = "w6",
-            word = "Articulate",
-            ipa = "/ɑːˈtɪk.jə.lət/",
-            pos = "Động từ",
-            cefr = "CEFR C1",
-            status = "Đã thuộc",
-            folder = "Giao tiếp hàng ngày",
-            meaning = "Diễn đạt, bày tỏ ý tưởng hoặc cảm xúc một cách rõ ràng, mạch lạc, lưu loát.",
-            examples = listOf(
-                ExampleItem("She struggled to articulate her thoughts during the interview.", "Cô ấy gặp khó khăn trong việc diễn đạt mạch lạc suy nghĩ của mình trong buổi phỏng vấn.")
-            ),
-            synonyms = listOf("Express", "Communicate", "Eloquent", "Fluent"),
-            antonyms = listOf("Mumble", "Inarticulate", "Hesitant"),
-            collocations = listOf("Clearly articulate (Diễn đạt rõ ràng)", "Articulate a vision (Trình bày tầm nhìn)"),
-            grammarNote = "Tính từ phát âm là /ɑːˈtɪk.jə.lət/, Động từ phát âm đuôi là /ɑːˈtɪk.jə.leɪt/.",
-            personalNote = "Từ rất đắt giá để viết vào CV: \"Ability to articulate complex technical concepts\"."
-        )
-    )
-
-    private lateinit var currentWord: WordDetail
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
     // Views
+    private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var scrollContainer: NestedScrollView
     private lateinit var btnBack: LinearLayout
     private lateinit var btnFolderSelect: LinearLayout
@@ -186,6 +60,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var tvWordMeaning: TextView
     private lateinit var tvHeaderExamples: TextView
+    private var example1Container: View? = null
+    private var example2Container: View? = null
     private lateinit var tvExample1En: TextView
     private lateinit var tvExample1Vi: TextView
     private lateinit var btnPlayEx1: ImageView
@@ -212,28 +88,21 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         enableEdgeToEdge()
         setContentView(R.layout.activity_word_detail)
 
+        db = AppDatabaseHelper.getInstance(this)
+        session = OfflineSession(this)
+
+        setControl()
         setupWindowInsets()
-        initViews()
         resolveWordData()
         bindData()
-        setupListeners()
+        setEvent()
 
         tts = TextToSpeech(this, this)
     }
 
-    private fun setupWindowInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainWordDetail)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            scrollContainer.setPadding(0, systemBars.top, 0, 0)
-            val bottomNav = findViewById<LinearLayout>(R.id.bottomNavContainer)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNav.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
-            insets
-        }
-    }
-
-    private fun initViews() {
+    private fun setControl() {
+        mainRoot = findViewById(R.id.mainWordDetail)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         scrollContainer = findViewById(R.id.scrollContainer)
         btnBack = findViewById(R.id.btnBack)
         btnFolderSelect = findViewById(R.id.btnFolderSelect)
@@ -267,6 +136,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvExample2En = findViewById(R.id.tvExample2En)
         tvExample2Vi = findViewById(R.id.tvExample2Vi)
         btnPlayEx2 = findViewById(R.id.btnPlayEx2)
+        example1Container = tvExample1En.parent?.parent as? View
+        example2Container = tvExample2En.parent?.parent as? View
 
         containerSynonyms = findViewById(R.id.containerSynonyms)
         containerAntonyms = findViewById(R.id.containerAntonyms)
@@ -282,35 +153,63 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    private fun setupWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            scrollContainer.setPadding(0, systemBars.top, 0, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            insets
+        }
+    }
+
     private fun resolveWordData() {
         val wordParam = intent.getStringExtra("EXTRA_WORD") ?: intent.getStringExtra("word") ?: "Serendipity"
-        val found = wordDatabase.find { it.word.equals(wordParam, ignoreCase = true) }
-        currentWord = found ?: wordDatabase[0]
+        currentWord = db.getWordByName(wordParam) ?: db.getWordOfTheDay() ?: db.getDictionaryWords().first()
+        isBookmarked = currentWord.isBookmarked
     }
 
     private fun bindData() {
-        tvFolderName.text = currentWord.folder
+        tvFolderName.text = currentWord.topic
         badgePos.text = currentWord.pos
-        badgeCefr.text = currentWord.cefr
-        badgeStatus.text = currentWord.status
+        badgeCefr.text = if (currentWord.cefr.startsWith("CEFR")) currentWord.cefr else "CEFR ${currentWord.cefr}"
+        badgeStatus.text = when (currentWord.status) {
+            "MASTERED" -> "Đã thuộc"
+            "NEW" -> "Mới thêm"
+            else -> "Đang học"
+        }
         tvWordTitle.text = currentWord.word
-        tvWordIpa.text = currentWord.ipa
+        tvWordIpa.text = currentWord.phonetic.ifEmpty { "/.../" }
         tvWordMeaning.text = currentWord.meaning
 
-        // Favorite icon
         ivFavoriteIcon.setImageResource(
-            if (currentWord.isFavorite) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark
+            if (isBookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark
         )
 
-        // Examples
-        tvHeaderExamples.text = "VÍ DỤ TRONG NGỮ CẢNH (${currentWord.examples.size})"
-        if (currentWord.examples.isNotEmpty()) {
-            tvExample1En.text = currentWord.examples[0].en
-            tvExample1Vi.text = currentWord.examples[0].vi
+        val exList = ArrayList<Pair<String, String>>()
+        if (currentWord.exampleEn.isNotEmpty()) {
+            exList.add(currentWord.exampleEn to currentWord.exampleVi)
         }
-        if (currentWord.examples.size > 1) {
-            tvExample2En.text = currentWord.examples[1].en
-            tvExample2Vi.text = currentWord.examples[1].vi
+        if (currentWord.example2En.isNotEmpty()) {
+            exList.add(currentWord.example2En to currentWord.example2Vi)
+        }
+
+        tvHeaderExamples.text = "VÍ DỤ TRONG NGỮ CẢNH (${exList.size})"
+        if (exList.isNotEmpty()) {
+            example1Container?.visibility = View.VISIBLE
+            tvExample1En.text = exList[0].first
+            tvExample1Vi.text = exList[0].second.ifEmpty { "Ví dụ minh họa sử dụng từ '${currentWord.word}'." }
+        } else {
+            example1Container?.visibility = View.GONE
+        }
+
+        if (exList.size > 1) {
+            example2Container?.visibility = View.VISIBLE
+            tvExample2En.text = exList[1].first
+            tvExample2Vi.text = exList[1].second
+        } else {
+            example2Container?.visibility = View.GONE
         }
 
         // Synonyms
@@ -320,7 +219,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val pad = (4 * resources.displayMetrics.density).toInt()
             setPadding(0, pad, 0, pad)
         }
-        currentWord.synonyms.forEach { syn ->
+        val syns = currentWord.synonyms.ifEmpty { listOf("Chưa có dữ liệu đồng nghĩa") }
+        syns.forEach { syn ->
             val tv = TextView(this).apply {
                 text = syn
                 setBackgroundResource(R.drawable.bg_chip_synonym)
@@ -329,13 +229,12 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val ph = (10 * resources.displayMetrics.density).toInt()
                 val pv = (5 * resources.displayMetrics.density).toInt()
                 setPadding(ph, pv, ph, pv)
-                val lp = LinearLayout.LayoutParams(
+                layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     setMargins(0, 0, (8 * resources.displayMetrics.density).toInt(), 0)
                 }
-                layoutParams = lp
             }
             synRow.addView(tv)
         }
@@ -348,7 +247,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val pad = (4 * resources.displayMetrics.density).toInt()
             setPadding(0, pad, 0, pad)
         }
-        currentWord.antonyms.forEach { ant ->
+        val ants = currentWord.antonyms.ifEmpty { listOf("Chưa có dữ liệu trái nghĩa") }
+        ants.forEach { ant ->
             val tv = TextView(this).apply {
                 text = ant
                 setBackgroundResource(R.drawable.bg_chip_antonym)
@@ -357,13 +257,12 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val ph = (10 * resources.displayMetrics.density).toInt()
                 val pv = (5 * resources.displayMetrics.density).toInt()
                 setPadding(ph, pv, ph, pv)
-                val lp = LinearLayout.LayoutParams(
+                layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     setMargins(0, 0, (8 * resources.displayMetrics.density).toInt(), 0)
                 }
-                layoutParams = lp
             }
             antRow.addView(tv)
         }
@@ -371,7 +270,8 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Collocations
         containerCollocations.removeAllViews()
-        currentWord.collocations.forEach { col ->
+        val cols = currentWord.collocations.ifEmpty { listOf("Chưa có cụm từ đi kèm cho từ này.") }
+        cols.forEach { col ->
             val tv = TextView(this).apply {
                 text = "• $col"
                 setTextColor(ContextCompat.getColor(context, R.color.admin_slate_text))
@@ -383,61 +283,59 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         // Mnemonic & Notes
-        tvMnemonicContent.text = currentWord.personalNote
-        tvGrammarNote.text = currentWord.grammarNote
+        tvMnemonicContent.text = currentWord.mnemonic.ifEmpty { "Chưa có mẹo ghi nhớ cá nhân." }
+        tvGrammarNote.text = currentWord.grammarNote.ifEmpty { "Lưu trữ cục bộ trong SQLite Offline." }
     }
 
-    private fun setupListeners() {
+    private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
-        // Favorite Toggle
         btnFavorite.setOnClickListener {
-            currentWord.isFavorite = !currentWord.isFavorite
+            isBookmarked = !isBookmarked
+            db.updateWordBookmark(currentWord.id, isBookmarked)
             ivFavoriteIcon.setImageResource(
-                if (currentWord.isFavorite) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark
+                if (isBookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark
             )
-            val msg = if (currentWord.isFavorite) "Đã lưu từ vào Sổ tay yêu thích ⭐" else "Đã bỏ lưu khỏi danh sách yêu thích"
+            val msg = if (isBookmarked) "Đã lưu từ vào SQLite yêu thích ⭐" else "Đã bỏ lưu khỏi danh sách yêu thích"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
-        // Folder selection dialog
         btnFolderSelect.setOnClickListener {
             val folders = arrayOf(
                 "Chuyên ngành IT",
                 "Giao tiếp hàng ngày",
-                "IELTS Reading & Academic",
-                "Idioms & Phrasal Verbs"
+                "IELTS Academic",
+                "Idioms & Phrasal"
             )
             MaterialAlertDialogBuilder(this)
-                .setTitle("Chọn sổ tay lưu từ")
+                .setTitle("Chọn sổ tay lưu từ (Offline)")
                 .setItems(folders) { _, which ->
+                    db.updateWordTopic(currentWord.id, folders[which])
                     tvFolderName.text = folders[which]
                     Toast.makeText(this, "Đã chuyển từ vào: ${folders[which]}", Toast.LENGTH_SHORT).show()
                 }
                 .show()
         }
 
-        // Audio pronunciations
         btnAudioUs.setOnClickListener { playWordAudio(Locale.US) }
         btnAudioUk.setOnClickListener { playWordAudio(Locale.UK) }
 
-        // Example audio pronunciations
         btnPlayEx1.setOnClickListener {
-            if (currentWord.examples.isNotEmpty()) playText(currentWord.examples[0].en)
+            if (currentWord.exampleEn.isNotEmpty()) playText(currentWord.exampleEn)
         }
         btnPlayEx2.setOnClickListener {
-            if (currentWord.examples.size > 1) playText(currentWord.examples[1].en)
+            if (currentWord.example2En.isNotEmpty()) playText(currentWord.example2En)
         }
 
-        // Tab selection
         tabMeaning.setOnClickListener { selectTab(0) }
         tabSynAnt.setOnClickListener { selectTab(1) }
         tabCollocations.setOnClickListener { selectTab(2) }
         tabNotes.setOnClickListener { selectTab(3) }
 
-        // Bottom Navigation
         navHome.setOnClickListener {
-            startActivity(Intent(this, HomeActivity::class.java))
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            startActivity(intent)
             finish()
         }
         navLookup.setOnClickListener {
@@ -489,7 +387,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun playWordAudio(locale: Locale) {
         if (!isTtsReady || tts == null) {
-            Toast.makeText(this, "Đang phát âm: ${currentWord.word}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đang phát âm Offline: ${currentWord.word}", Toast.LENGTH_SHORT).show()
             return
         }
         tts?.language = locale
@@ -501,14 +399,15 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "Đang đọc câu: $text", Toast.LENGTH_SHORT).show()
             return
         }
-        tts?.language = Locale.US
+        tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "EX_TTS")
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale.US
-            isTtsReady = true
+            val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
+            val result = tts?.setLanguage(locale)
+            isTtsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }
 
