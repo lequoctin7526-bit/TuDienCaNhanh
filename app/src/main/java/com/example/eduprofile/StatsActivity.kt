@@ -4,7 +4,11 @@ import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
@@ -21,6 +25,9 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.example.eduprofile.data.OfflineSession
+import java.text.NumberFormat
+import java.util.Calendar
+import java.util.Locale
 
 class StatsActivity : AppCompatActivity() {
 
@@ -73,6 +80,31 @@ class StatsActivity : AppCompatActivity() {
     private lateinit var barSat: View
     private lateinit var barSun: View
 
+    // Weekly Word Summary Card
+    private lateinit var boxWeekAdded: LinearLayout
+    private lateinit var boxWeekMastered: LinearLayout
+    private lateinit var boxWeekNotMastered: LinearLayout
+    private lateinit var tvWeekAdded: TextView
+    private lateinit var tvWeekMastered: TextView
+    private lateinit var tvWeekNotMastered: TextView
+    private lateinit var tvWeekSummaryNote: TextView
+
+    // Extra Metrics Card
+    private lateinit var tvMetricXp: TextView
+    private lateinit var tvMetricMasteryRate: TextView
+    private lateinit var tvMetricDueCount: TextView
+    private lateinit var tvMetricBookmarked: TextView
+    private lateinit var tvMetricSrsAvg: TextView
+    private lateinit var tvMetricBreakdown: TextView
+
+    // Per-Word Breakdown Card
+    private lateinit var tvWordFilterCount: TextView
+    private lateinit var chipWordAll: TextView
+    private lateinit var chipWordWeekAdded: TextView
+    private lateinit var chipWordMastered: TextView
+    private lateinit var chipWordNotMastered: TextView
+    private lateinit var listWordStatsContainer: LinearLayout
+
     // Bottom Navigation (6 Tabs)
     private lateinit var navHome: LinearLayout
     private lateinit var navLookup: LinearLayout
@@ -94,6 +126,9 @@ class StatsActivity : AppCompatActivity() {
     private var countNew = 0
     private var countLearning = 0
     private var countMastered = 0
+    private var currentWordFilter = "ALL"
+    private var weekStartMs = 0L
+    private var cachedWords: List<AppDatabaseHelper.WordRecord> = emptyList()
 
     private val weeklyCounts = mutableListOf(
         Pair("Thứ 2", 15),
@@ -167,6 +202,28 @@ class StatsActivity : AppCompatActivity() {
         barSat = findViewById(R.id.barSat)
         barSun = findViewById(R.id.barSun)
 
+        boxWeekAdded = findViewById(R.id.boxWeekAdded)
+        boxWeekMastered = findViewById(R.id.boxWeekMastered)
+        boxWeekNotMastered = findViewById(R.id.boxWeekNotMastered)
+        tvWeekAdded = findViewById(R.id.tvWeekAdded)
+        tvWeekMastered = findViewById(R.id.tvWeekMastered)
+        tvWeekNotMastered = findViewById(R.id.tvWeekNotMastered)
+        tvWeekSummaryNote = findViewById(R.id.tvWeekSummaryNote)
+
+        tvMetricXp = findViewById(R.id.tvMetricXp)
+        tvMetricMasteryRate = findViewById(R.id.tvMetricMasteryRate)
+        tvMetricDueCount = findViewById(R.id.tvMetricDueCount)
+        tvMetricBookmarked = findViewById(R.id.tvMetricBookmarked)
+        tvMetricSrsAvg = findViewById(R.id.tvMetricSrsAvg)
+        tvMetricBreakdown = findViewById(R.id.tvMetricBreakdown)
+
+        tvWordFilterCount = findViewById(R.id.tvWordFilterCount)
+        chipWordAll = findViewById(R.id.chipWordAll)
+        chipWordWeekAdded = findViewById(R.id.chipWordWeekAdded)
+        chipWordMastered = findViewById(R.id.chipWordMastered)
+        chipWordNotMastered = findViewById(R.id.chipWordNotMastered)
+        listWordStatsContainer = findViewById(R.id.listWordStatsContainer)
+
         navHome = findViewById(R.id.navHome)
         navLookup = findViewById(R.id.navLookup)
         navNotebook = findViewById(R.id.navNotebook)
@@ -188,7 +245,25 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        bindData()
+    }
+
+    private fun computeWeekStartMs(): Long {
+        val cal = Calendar.getInstance().apply {
+            firstDayOfWeek = Calendar.MONDAY
+            set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
+    }
+
     private fun bindData() {
+        weekStartMs = computeWeekStartMs()
         val user = db.getUserByEmail(session.currentUserEmail)
         if (user != null) {
             streakDays = user.streakDays
@@ -212,9 +287,180 @@ class StatsActivity : AppCompatActivity() {
         tvCountNew.text = countNew.toString()
         tvCountLearning.text = countLearning.toString()
         tvCountMastered.text = countMastered.toString()
+        updateStackedMemoryBar(countNew, countLearning, countMastered)
 
         val weeklySum = weeklyCounts.sumOf { it.second }
         tvWeeklyTotal.text = "Tổng: $weeklySum từ"
+
+        val weekStats = db.getWeeklyWordStats(weekStartMs)
+        tvWeekAdded.text = weekStats.addedInWeek.toString()
+        tvWeekMastered.text = weekStats.masteredInWeek.toString()
+        tvWeekNotMastered.text = weekStats.notMasteredInWeek.toString()
+        tvWeekSummaryNote.text =
+            "Tuần này: ${weekStats.masteredInWeek} đã thuộc • ${weekStats.notMasteredInWeek} chưa thuộc • Tổng sổ tay: ${weekStats.totalNotebook} từ"
+
+        val xpFormatted = NumberFormat.getNumberInstance(Locale.US).format(user?.xpTotal ?: 0)
+        val masteryRate = if (weekStats.totalNotebook > 0) {
+            (weekStats.totalMastered * 100) / weekStats.totalNotebook
+        } else 0
+        tvMetricXp.text = "$xpFormatted XP"
+        tvMetricMasteryRate.text = "$masteryRate%"
+        tvMetricDueCount.text = "${weekStats.dueReviewCount} từ"
+        tvMetricBookmarked.text = "${weekStats.bookmarkedCount} từ"
+        tvMetricSrsAvg.text = String.format(
+            Locale.US,
+            "Hệ số nhớ TB: %.2f • Chu kỳ lặp TB: %d ngày",
+            weekStats.avgEaseFactor,
+            weekStats.avgIntervalDays
+        )
+        val cefrText = weekStats.cefrBreakdown.entries.joinToString(" • ") { "${it.key} (${it.value})" }
+        val topPos = weekStats.posBreakdown.entries
+            .sortedByDescending { it.value }
+            .take(3)
+            .joinToString(" • ") { "${it.key}: ${it.value}" }
+        tvMetricBreakdown.text = if (topPos.isNotEmpty()) "CEFR: $cefrText\nTừ loại: $topPos" else "CEFR: $cefrText"
+
+        cachedWords = db.getNotebookWords()
+        applyWordFilter(currentWordFilter)
+    }
+
+    private fun updateStackedMemoryBar(newCount: Int, learningCount: Int, masteredCount: Int) {
+        val total = (newCount + learningCount + masteredCount).coerceAtLeast(1)
+        (barSegmentNew.parent as? LinearLayout)?.weightSum = total.toFloat()
+        fun setWeight(v: View, weight: Int) {
+            (v.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.weight = weight.toFloat()
+                v.layoutParams = lp
+            }
+        }
+        setWeight(barSegmentNew, newCount)
+        setWeight(barSegmentLearning, learningCount)
+        setWeight(barSegmentMastered, masteredCount)
+    }
+
+    private fun applyWordFilter(filter: String) {
+        currentWordFilter = filter
+        val chips = listOf(
+            chipWordAll to "ALL",
+            chipWordWeekAdded to "WEEK_ADDED",
+            chipWordMastered to "MASTERED",
+            chipWordNotMastered to "NOT_MASTERED"
+        )
+        chips.forEach { (chip, key) ->
+            val selected = key == filter
+            chip.setBackgroundResource(if (selected) R.drawable.bg_chip_purple else R.drawable.bg_stat_card)
+            chip.setTextColor(Color.parseColor(if (selected) "#FFFFFF" else "#475569"))
+        }
+
+        val filtered = when (filter) {
+            "WEEK_ADDED" -> cachedWords.filter { it.createdAt >= weekStartMs }
+            "MASTERED" -> cachedWords.filter { it.status == "MASTERED" }
+            "NOT_MASTERED" -> cachedWords.filter { it.status != "MASTERED" }
+            else -> cachedWords
+        }
+        tvWordFilterCount.text = "${filtered.size} từ"
+        renderWordBreakdownList(filtered)
+    }
+
+    private fun renderWordBreakdownList(words: List<AppDatabaseHelper.WordRecord>) {
+        listWordStatsContainer.removeAllViews()
+        val d = resources.displayMetrics.density
+
+        if (words.isEmpty()) {
+            val emptyTv = TextView(this).apply {
+                text = "Không có từ vựng nào khớp bộ lọc này."
+                textSize = 13f
+                setTextColor(Color.parseColor("#64748B"))
+                setPadding(0, (12 * d).toInt(), 0, (6 * d).toInt())
+            }
+            listWordStatsContainer.addView(emptyTv)
+            return
+        }
+
+        words.forEachIndexed { index, w ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_stat_card)
+                setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (index > 0) topMargin = (8 * d).toInt()
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    startActivity(
+                        Intent(this@StatsActivity, WordDetailActivity::class.java)
+                            .putExtra("EXTRA_WORD", w.word)
+                    )
+                }
+            }
+
+            val topRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val wordTv = TextView(this).apply {
+                text = if (w.phonetic.isNotBlank()) "${w.word}  ${w.phonetic}" else w.word
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#1E1B4B"))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val (statusLabel, statusBg, statusColor) = when (w.status) {
+                "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_stat_box_mastered, "#059669")
+                "LEARNING" -> Triple("Đang nhớ", R.drawable.bg_stat_box_learning, "#D97706")
+                else -> Triple("Chưa thuộc", R.drawable.bg_stat_box_new, "#2563EB")
+            }
+
+            val badgeTv = TextView(this).apply {
+                text = statusLabel
+                textSize = 11f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor(statusColor))
+                setBackgroundResource(statusBg)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+            }
+
+            topRow.addView(wordTv)
+            topRow.addView(badgeTv)
+
+            val meaningTv = TextView(this).apply {
+                text = w.meaning
+                textSize = 12.5f
+                setTextColor(Color.parseColor("#475569"))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, (3 * d).toInt(), 0, (4 * d).toInt())
+            }
+
+            val weekTag = if (w.createdAt >= weekStartMs) " • Thêm tuần này" else ""
+            val metaTv = TextView(this).apply {
+                text = String.format(
+                    Locale.US,
+                    "%s • %s • Lặp %d lần • %d ngày • EF %.2f%s",
+                    w.cefr.ifBlank { "B2" },
+                    w.pos.ifBlank { "Từ vựng" },
+                    w.repetitions,
+                    w.intervalDays,
+                    w.easeFactor,
+                    weekTag
+                )
+                textSize = 11f
+                setTextColor(Color.parseColor("#64748B"))
+            }
+
+            row.addView(topRow)
+            row.addView(meaningTv)
+            row.addView(metaTv)
+            listWordStatsContainer.addView(row)
+        }
     }
 
     private fun setEvent() {
@@ -235,6 +481,15 @@ class StatsActivity : AppCompatActivity() {
         boxMasteredWords.setOnClickListener {
             Toast.makeText(this, "⭐ Xuất sắc! Bạn đã thuộc lòng $countMastered từ vựng", Toast.LENGTH_SHORT).show()
         }
+
+        boxWeekAdded.setOnClickListener { applyWordFilter("WEEK_ADDED") }
+        boxWeekMastered.setOnClickListener { applyWordFilter("MASTERED") }
+        boxWeekNotMastered.setOnClickListener { applyWordFilter("NOT_MASTERED") }
+
+        chipWordAll.setOnClickListener { applyWordFilter("ALL") }
+        chipWordWeekAdded.setOnClickListener { applyWordFilter("WEEK_ADDED") }
+        chipWordMastered.setOnClickListener { applyWordFilter("MASTERED") }
+        chipWordNotMastered.setOnClickListener { applyWordFilter("NOT_MASTERED") }
 
         val cols = listOf(colMon, colTue, colWed, colThu, colFri, colSat, colSun)
         val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
