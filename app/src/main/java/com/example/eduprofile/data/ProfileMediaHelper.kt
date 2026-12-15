@@ -50,6 +50,15 @@ object ProfileMediaHelper {
         }
     }
 
+    fun deleteMediaFile(path: String) {
+        if (path.isNotBlank() && !path.startsWith("preset:")) {
+            try {
+                File(path).takeIf { it.exists() }?.delete()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun applyAvatar(imageView: ImageView, avatarPath: String) {
         if (avatarPath.isNotBlank() && !avatarPath.startsWith("preset:")) {
             val file = File(avatarPath)
@@ -97,7 +106,7 @@ object ProfileMediaHelper {
             }
         }
         imageView.setImageDrawable(null)
-        val gradient = presetDrawable(coverPath.ifBlank { PRESET_PURPLE }, isOval = false)
+        val gradient = presetDrawable(coverPath, isOval = false)
         if (gradient != null) {
             imageView.background = gradient
         } else {

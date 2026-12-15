@@ -1,7 +1,6 @@
 package com.example.eduprofile
 
 import android.Manifest
-import android.animation.ObjectAnimator
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -34,7 +32,10 @@ import com.example.eduprofile.data.ProfileMediaHelper
 import com.example.eduprofile.reminder.ReminderHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import kotlin.math.ceil
 
 class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -58,8 +59,6 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvUserName: TextView
     private lateinit var tvUserEmail: TextView
     private lateinit var tvUserRole: TextView
-    private lateinit var tvSyncStatus: TextView
-    private lateinit var btnSyncNow: LinearLayout
 
     // TTS & Learning Settings
     private lateinit var cardSettingsTTS: CardView
@@ -197,8 +196,6 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvUserName = findViewById(R.id.tvUserName)
         tvUserEmail = findViewById(R.id.tvUserEmail)
         tvUserRole = findViewById(R.id.tvUserRole)
-        tvSyncStatus = findViewById(R.id.tvSyncStatus)
-        btnSyncNow = findViewById(R.id.btnSyncNow)
 
         cardSettingsTTS = findViewById(R.id.cardSettingsTTS)
         pillVoiceUS = findViewById(R.id.pillVoiceUS)
@@ -244,7 +241,6 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun bindOfflineProfile() {
         isBindingUi = true
         val user = db.getUserByEmail(session.currentUserEmail)
-        val wordCount = db.getDictionaryWords().size
         tvUserName.text = user?.fullname ?: session.currentUserName
         tvUserEmail.text = user?.email ?: session.currentUserEmail
         val roleLabel = when (session.currentRole) {
@@ -253,7 +249,6 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             else -> "${user?.level ?: "Học viên"} • Offline SQLite"
         }
         tvUserRole.text = roleLabel
-        tvSyncStatus.text = "💾 Lưu trữ cục bộ ($wordCount từ SQLite)"
 
         ProfileMediaHelper.applyAvatar(ivAvatar, user?.avatarPath.orEmpty())
         ProfileMediaHelper.applyCover(ivCoverPhoto, user?.coverPath.orEmpty())
@@ -299,26 +294,6 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             } else {
                 Toast.makeText(this, "Đăng nhập tài khoản Admin để mở Admin CMS", Toast.LENGTH_SHORT).show()
             }
-        }
-
-        // Offline SQLite local check & backup refresh
-        btnSyncNow.setOnClickListener {
-            ObjectAnimator.ofFloat(btnSyncNow, "rotation", 0f, 360f).apply {
-                duration = 600
-                interpolator = AccelerateDecelerateInterpolator()
-                start()
-            }
-
-            tvSyncStatus.text = "🔄 Đang kiểm tra SQLite cục bộ..."
-            btnSyncNow.isEnabled = false
-
-            handler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                val count = db.getDictionaryWords().size
-                tvSyncStatus.text = "💾 SQLite Offline an toàn ($count từ)"
-                btnSyncNow.isEnabled = true
-                Toast.makeText(this, "✅ Dữ liệu Offline ($count từ) đã được kiểm tra và lưu an toàn!", Toast.LENGTH_SHORT).show()
-            }, 600)
         }
 
         pillVoiceUS.setOnClickListener {
@@ -474,10 +449,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val title = if (isCover) "Chỉnh sửa ảnh nền hồ sơ" else "Chỉnh sửa ảnh đại diện"
         val items = arrayOf(
             "Chọn ảnh từ thư viện thiết bị",
-            "Màu Tím - Hồng (Mặc định)",
-            "Màu Hoàng hôn (Cam - Hồng)",
-            "Màu Đại dương (Xanh dương)",
-            "Màu Rừng xanh (Ngọc bích)"
+            "Xóa để đưa về mặc định hệ thống"
         )
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
@@ -487,23 +459,33 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         if (isCover) pickCoverLauncher.launch(request) else pickAvatarLauncher.launch(request)
                     }
-                    1 -> applyPresetChoice(isCover, ProfileMediaHelper.PRESET_PURPLE)
-                    2 -> applyPresetChoice(isCover, ProfileMediaHelper.PRESET_SUNSET)
-                    3 -> applyPresetChoice(isCover, ProfileMediaHelper.PRESET_OCEAN)
-                    4 -> applyPresetChoice(isCover, ProfileMediaHelper.PRESET_FOREST)
+                    1 -> resetMediaToDefault(isCover)
                 }
             }
             .setNegativeButton("Đóng", null)
             .show()
     }
 
-    private fun applyPresetChoice(isCover: Boolean, preset: String) {
-        if (isCover) saveProfileMedia(newCoverPath = preset) else saveProfileMedia(newAvatarPath = preset)
-        Toast.makeText(this, "Đã lưu giao diện mới vào SQLite!", Toast.LENGTH_SHORT).show()
+    private fun resetMediaToDefault(isCover: Boolean) {
+        val user = db.getUserByEmail(session.currentUserEmail)
+        if (isCover) {
+            user?.coverPath?.let { ProfileMediaHelper.deleteMediaFile(it) }
+            saveProfileMedia(newCoverPath = "")
+        } else {
+            user?.avatarPath?.let { ProfileMediaHelper.deleteMediaFile(it) }
+            saveProfileMedia(newAvatarPath = "")
+        }
+        Toast.makeText(this, "Đã xóa và đưa về mặc định hệ thống!", Toast.LENGTH_SHORT).show()
     }
 
     private fun showEditProfileDialog() {
         val user = db.getUserByEmail(session.currentUserEmail)
+        val currentName = user?.fullname ?: session.currentUserName
+        val lastEditedAt = session.getLastNameEditTime(session.currentUserEmail)
+        val elapsedMs = System.currentTimeMillis() - lastEditedAt
+        val remainingMs = NAME_EDIT_COOLDOWN_MS - elapsedMs
+        val canEditName = lastEditedAt == 0L || remainingMs <= 0L
+
         val pad = (18 * resources.displayMetrics.density).toInt()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -511,17 +493,33 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         val etName = EditText(this).apply {
             hint = "Tên hiển thị"
-            setText(user?.fullname ?: session.currentUserName)
+            setText(currentName)
+            isEnabled = canEditName
+        }
+        val tvNameHint = TextView(this).apply {
+            textSize = 12f
+            setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
+            if (canEditName) {
+                setTextColor(android.graphics.Color.parseColor("#64748B"))
+                text = "Lưu ý: Sau khi đổi tên, bạn cần đợi 7 ngày mới có thể chỉnh sửa lại."
+            } else {
+                setTextColor(android.graphics.Color.parseColor("#DC2626"))
+                val remainingDays = ceil(remainingMs / (24.0 * 60.0 * 60.0 * 1000.0)).toInt().coerceAtLeast(1)
+                val unlockDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                    .format(Date(lastEditedAt + NAME_EDIT_COOLDOWN_MS))
+                text = "Tên chỉ được chỉnh sửa sau 7 ngày kể từ lần sửa trước (còn $remainingDays ngày, mở lại vào $unlockDate)."
+            }
         }
         val btnPickAvatar = Button(this).apply {
             text = "Đổi Ảnh đại diện (Avatar)"
             setOnClickListener { showMediaActionDialog(isCover = false) }
         }
         val btnPickCover = Button(this).apply {
-            text = "Đổi Ảnh nền (Cover giống FB)"
+            text = "Đổi Ảnh nền hồ sơ"
             setOnClickListener { showMediaActionDialog(isCover = true) }
         }
         container.addView(etName)
+        container.addView(tvNameHint)
         container.addView(btnPickAvatar)
         container.addView(btnPickCover)
 
@@ -529,10 +527,20 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setTitle("Chỉnh sửa hồ sơ cá nhân")
             .setView(container)
             .setPositiveButton("Lưu tên & hồ sơ") { _, _ ->
+                if (!canEditName) {
+                    Toast.makeText(this, "Tên chưa đủ 7 ngày để chỉnh sửa lại!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val newName = etName.text.toString().trim()
-                if (newName.isNotEmpty()) {
-                    saveProfileMedia(newName = newName)
-                    Toast.makeText(this, "Đã cập nhật hồ sơ thành công!", Toast.LENGTH_SHORT).show()
+                when {
+                    newName.isEmpty() -> {
+                        Toast.makeText(this, "Tên hiển thị không được để trống!", Toast.LENGTH_SHORT).show()
+                    }
+                    newName != currentName -> {
+                        saveProfileMedia(newName = newName)
+                        session.setLastNameEditTime(session.currentUserEmail, System.currentTimeMillis())
+                        Toast.makeText(this, "Đã cập nhật tên thành công!", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             .setNegativeButton("Đóng", null)
@@ -689,6 +697,10 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val NAME_EDIT_COOLDOWN_MS = 7L * 24L * 60L * 60L * 1000L
     }
 }
 

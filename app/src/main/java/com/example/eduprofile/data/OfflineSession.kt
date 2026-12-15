@@ -85,6 +85,16 @@ class OfflineSession(context: Context) {
             .apply()
     }
 
+    fun getLastNameEditTime(email: String): Long =
+        prefs.getLong(lastNameEditKey(email), 0L)
+
+    fun setLastNameEditTime(email: String, timeMillis: Long) {
+        prefs.edit().putLong(lastNameEditKey(email), timeMillis).apply()
+    }
+
+    private fun lastNameEditKey(email: String): String =
+        "$KEY_LAST_NAME_EDIT_PREFIX${email.trim().lowercase()}"
+
     companion object {
         private const val PREFS_NAME = "app_prefs"
         private const val KEY_CURRENT_ROLE = "CURRENT_ROLE"
@@ -99,6 +109,7 @@ class OfflineSession(context: Context) {
         private const val KEY_REMINDER_MINUTE = "REMINDER_MINUTE"
         private const val KEY_CAMERA_ENABLED = "CAMERA_ENABLED"
         private const val KEY_DARK_MODE = "DARK_MODE"
+        private const val KEY_LAST_NAME_EDIT_PREFIX = "LAST_NAME_EDIT_"
 
         const val DEFAULT_USER_EMAIL = "xuanhoa.dev@tdc.edu.vn"
         const val DEFAULT_USER_NAME = "Văn Nguyễn Xuân Hòa"
