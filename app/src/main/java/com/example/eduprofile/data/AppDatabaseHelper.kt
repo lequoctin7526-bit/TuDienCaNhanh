@@ -58,7 +58,24 @@ class AppDatabaseHelper private constructor(context: Context) :
         val isBookmarked: Boolean,
         val isInNotebook: Boolean,
         val approvalStatus: String, // APPROVED, PENDING, REJECTED
-        val contributorEmail: String
+        val contributorEmail: String,
+        val createdAt: Long = 0L,
+        val reviewedAt: Long = 0L
+    )
+
+    data class WeeklyWordStats(
+        val addedInWeek: Int,
+        val masteredInWeek: Int,
+        val notMasteredInWeek: Int,
+        val totalNotebook: Int,
+        val totalMastered: Int,
+        val totalNotMastered: Int,
+        val dueReviewCount: Int,
+        val bookmarkedCount: Int,
+        val avgEaseFactor: Float,
+        val avgIntervalDays: Int,
+        val cefrBreakdown: Map<String, Int>,
+        val posBreakdown: Map<String, Int>
     )
 
     data class StudyPackRecord(
@@ -125,7 +142,8 @@ class AppDatabaseHelper private constructor(context: Context) :
                 is_in_notebook INTEGER DEFAULT 1,
                 approval_status TEXT DEFAULT 'APPROVED',
                 contributor_email TEXT DEFAULT '',
-                created_at INTEGER DEFAULT 0
+                created_at INTEGER DEFAULT 0,
+                reviewed_at INTEGER DEFAULT 0
             )
             """.trimIndent()
         )
@@ -171,6 +189,11 @@ class AppDatabaseHelper private constructor(context: Context) :
             } catch (_: Exception) {}
             try {
                 db.execSQL("ALTER TABLE users ADD COLUMN cover_path TEXT NOT NULL DEFAULT ''")
+            } catch (_: Exception) {}
+        }
+        if (oldVersion < 3) {
+            try {
+                db.execSQL("ALTER TABLE words ADD COLUMN reviewed_at INTEGER NOT NULL DEFAULT 0")
             } catch (_: Exception) {}
             return
         }
@@ -767,6 +790,7 @@ class AppDatabaseHelper private constructor(context: Context) :
             put("interval_days", intervalDays)
             put("repetitions", repetitions)
             put("status", status)
+            put("reviewed_at", System.currentTimeMillis())
         }
         writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
     }
@@ -825,6 +849,62 @@ class AppDatabaseHelper private constructor(context: Context) :
         return 0
     }
 
+    fun getWeeklyWordStats(weekStartMs: Long): WeeklyWordStats {
+        val words = getNotebookWords()
+        var addedInWeek = 0
+        var masteredInWeek = 0
+        var notMasteredInWeek = 0
+        var totalMastered = 0
+        var bookmarkedCount = 0
+        var sumEf = 0f
+        var sumInterval = 0
+        val cefrMap = linkedMapOf("A1-A2" to 0, "B1-B2" to 0, "C1-C2" to 0)
+        val posMap = linkedMapOf<String, Int>()
+
+        words.forEach { w ->
+            val addedThisWeek = w.createdAt >= weekStartMs
+            val reviewedThisWeek = w.reviewedAt >= weekStartMs
+            val isMastered = w.status == "MASTERED"
+
+            if (addedThisWeek) addedInWeek++
+            if (isMastered) {
+                totalMastered++
+                if (reviewedThisWeek || (w.reviewedAt == 0L && addedThisWeek)) masteredInWeek++
+            } else {
+                if (reviewedThisWeek || addedThisWeek) notMasteredInWeek++
+            }
+            if (w.isBookmarked) bookmarkedCount++
+            sumEf += w.easeFactor
+            sumInterval += w.intervalDays
+
+            val cefrGroup = when {
+                w.cefr.startsWith("A", ignoreCase = true) -> "A1-A2"
+                w.cefr.startsWith("B", ignoreCase = true) -> "B1-B2"
+                else -> "C1-C2"
+            }
+            cefrMap[cefrGroup] = (cefrMap[cefrGroup] ?: 0) + 1
+
+            val posKey = w.pos.ifBlank { "Khác" }
+            posMap[posKey] = (posMap[posKey] ?: 0) + 1
+        }
+
+        val total = words.size
+        return WeeklyWordStats(
+            addedInWeek = addedInWeek,
+            masteredInWeek = masteredInWeek,
+            notMasteredInWeek = notMasteredInWeek,
+            totalNotebook = total,
+            totalMastered = totalMastered,
+            totalNotMastered = total - totalMastered,
+            dueReviewCount = getDueReviewCount(),
+            bookmarkedCount = bookmarkedCount,
+            avgEaseFactor = if (total > 0) sumEf / total else 2.5f,
+            avgIntervalDays = if (total > 0) sumInterval / total else 0,
+            cefrBreakdown = cefrMap,
+            posBreakdown = posMap
+        )
+    }
+
     private fun readWord(c: android.database.Cursor): WordRecord {
         val synRaw = c.getString(c.getColumnIndexOrThrow("synonyms")).orEmpty()
         val antRaw = c.getString(c.getColumnIndexOrThrow("antonyms")).orEmpty()
@@ -855,7 +935,9 @@ class AppDatabaseHelper private constructor(context: Context) :
             isBookmarked = c.getInt(c.getColumnIndexOrThrow("is_bookmarked")) == 1,
             isInNotebook = c.getInt(c.getColumnIndexOrThrow("is_in_notebook")) == 1,
             approvalStatus = c.getString(c.getColumnIndexOrThrow("approval_status")).orEmpty(),
-            contributorEmail = c.getString(c.getColumnIndexOrThrow("contributor_email")).orEmpty()
+            contributorEmail = c.getString(c.getColumnIndexOrThrow("contributor_email")).orEmpty(),
+            createdAt = c.getColumnIndex("created_at").let { idx -> if (idx >= 0) c.getLong(idx) else 0L },
+            reviewedAt = c.getColumnIndex("reviewed_at").let { idx -> if (idx >= 0) c.getLong(idx) else 0L }
         )
     }
 
@@ -989,7 +1071,7 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "cassavas_offline.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
 
         @Volatile
         private var instance: AppDatabaseHelper? = null
