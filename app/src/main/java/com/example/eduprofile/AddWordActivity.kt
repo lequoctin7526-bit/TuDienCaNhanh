@@ -20,6 +20,12 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
+/**
+ * Màn hình Thêm từ vựng mới (100% Offline):
+ * - Nhận từ gợi ý (nếu đi từ Tra cứu qua `EXTRA_PREFILL_WORD`) và cho phép nghe thử bằng `TextToSpeech` offline.
+ * - Lưu trực tiếp từ mới kèm thông số ôn tập SM-2 vào SQLite ([AppDatabaseHelper], bảng `words` trong `cassavas_offline.db`),
+ *   đồng thời tăng `word_count` của user trong bảng `users` và trả kết quả về màn hình gọi (`HomeActivity`/`NotebookActivity`/`LookupActivity`).
+ */
 class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var mainRoot: View
@@ -75,6 +81,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         enableEdgeToEdge()
         setContentView(R.layout.activity_add_word)
 
+        // Kết nối SQLite (bảng `words` & `users`) và đọc cài đặt giọng đọc US/UK từ OfflineSession
         db = AppDatabaseHelper.getInstance(this)
         session = OfflineSession(this)
 
@@ -85,6 +92,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
+    /** Ánh xạ View từ activity_add_word.xml và nhận sẵn từ cần thêm từ `LookupActivity` (nếu có). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         btnBack = findViewById(R.id.btnBack)
@@ -137,6 +145,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Gán sự kiện phát âm TTS offline, chọn chip Loại từ / Cấp độ CEFR / Chủ đề và nút Lưu từ. */
     private fun setEvent() {
         btnBack.setOnClickListener {
             finish()
@@ -224,6 +233,13 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Kiểm tra dữ liệu và lưu từ vựng mới vào SQLite:
+     * 1. Kiểm tra bắt buộc nhập Từ tiếng Anh (`etWord`) và Ngữ nghĩa (`etMeaning`).
+     * 2. Gọi `db.addWord(...)` để chèn bản ghi vào bảng `words` (trạng thái SM-2 ban đầu: `NEW`, `ease_factor=2.5f`,
+     *    `interval_days=1`, `is_in_notebook=1`, `approval_status="APPROVED"`) và cộng `word_count` trong bảng `users`.
+     * 3. Đóng gói dữ liệu vào `Intent` trả về `RESULT_OK` để màn hình gọi cập nhật lại danh sách ngay.
+     */
     private fun validateAndSave() {
         val word = etWord.text?.toString()?.trim().orEmpty()
         val meaning = etMeaning.text?.toString()?.trim().orEmpty()
