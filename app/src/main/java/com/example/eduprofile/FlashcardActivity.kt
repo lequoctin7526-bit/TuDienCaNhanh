@@ -46,6 +46,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // Views - Header & Progress
     private lateinit var mainRoot: View
+    private lateinit var bottomNavContainer: LinearLayout
     private lateinit var btnBack: FrameLayout
     private lateinit var btnShuffle: FrameLayout
     private lateinit var tabModeFlashcard: LinearLayout
@@ -90,6 +91,14 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     // Completion Views
     private lateinit var btnRestartSession: AppCompatButton
     private lateinit var btnBackHome: AppCompatButton
+
+    // Bottom Navigation
+    private lateinit var navHome: LinearLayout
+    private lateinit var navLookup: LinearLayout
+    private lateinit var navNotebook: LinearLayout
+    private lateinit var navSRS: LinearLayout
+    private lateinit var navStats: LinearLayout
+    private lateinit var navAccount: LinearLayout
 
     // Data & State
     private lateinit var db: AppDatabaseHelper
@@ -147,6 +156,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun setControl() {
         mainRoot = findViewById(R.id.mainFlashcard)
+        bottomNavContainer = findViewById(R.id.bottomNavContainer)
         btnBack = findViewById(R.id.btnBack)
         btnShuffle = findViewById(R.id.btnShuffle)
         tabModeFlashcard = findViewById(R.id.tabModeFlashcard)
@@ -187,13 +197,23 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnRestartSession = findViewById(R.id.btnRestartSession)
         btnBackHome = findViewById(R.id.btnBackHome)
 
+        navHome = findViewById(R.id.navHome)
+        navLookup = findViewById(R.id.navLookup)
+        navNotebook = findViewById(R.id.navNotebook)
+        navSRS = findViewById(R.id.navSRS)
+        navStats = findViewById(R.id.navStats)
+        navAccount = findViewById(R.id.navAccount)
+
         progressBarSession.max = maxOf(1, flashcardList.size)
     }
 
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            val padTop = (8 * resources.displayMetrics.density).toInt()
+            val padHoriz = (4 * resources.displayMetrics.density).toInt()
+            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
             insets
         }
     }
@@ -258,6 +278,37 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnBackHome.setOnClickListener {
+            finish()
+        }
+
+        navHome.setOnClickListener {
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            startActivity(intent)
+            finish()
+        }
+
+        navLookup.setOnClickListener {
+            startActivity(Intent(this, LookupActivity::class.java))
+            finish()
+        }
+
+        navNotebook.setOnClickListener {
+            startActivity(Intent(this, NotebookActivity::class.java))
+            finish()
+        }
+
+        navSRS.setOnClickListener {
+            Toast.makeText(this, "Bạn đang trong phòng Ôn tập SRS (Flashcard 3D)", Toast.LENGTH_SHORT).show()
+        }
+
+        navStats.setOnClickListener {
+            startActivity(Intent(this, StatsActivity::class.java))
+            finish()
+        }
+
+        navAccount.setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
             finish()
         }
     }
