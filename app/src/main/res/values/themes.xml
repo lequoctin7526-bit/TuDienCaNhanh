@@ -5,6 +5,13 @@
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:statusBarColor">@color/bg_page</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:scrollbarThumbVertical">@drawable/bg_scrollbar_thumb</item>
+        <item name="android:scrollbarTrackVertical">@drawable/bg_scrollbar_track</item>
+        <item name="android:scrollbarSize">6dp</item>
+        <item name="android:fadeScrollbars">true</item>
+        <item name="android:scrollbarFadeDuration">450</item>
+        <item name="android:scrollbarDefaultDelayBeforeFade">700</item>
+        <item name="android:scrollbarStyle">outsideOverlay</item>
     </style>
 
     <style name="Theme.EduProfile" parent="Base.Theme.EduProfile" />
