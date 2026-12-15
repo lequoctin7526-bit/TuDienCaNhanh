@@ -18,6 +18,12 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
+/**
+ * Màn hình Đăng ký tài khoản (100% Offline):
+ * - Tài khoản mới được kiểm tra trùng và lưu vào SQLite ([AppDatabaseHelper], bảng `users` trong `cassavas_offline.db`).
+ * - Sau khi tạo xong, phiên đăng nhập được ghi ngay vào SharedPreferences ([OfflineSession]) rồi vào [HomeActivity].
+ * - Thứ tự khởi tạo: onCreate -> setControl() -> setupWindowInsets() -> setEvent().
+ */
 class RegisterActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
@@ -49,6 +55,7 @@ class RegisterActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_register)
 
+        // Kết nối SQLite (bảng `users`) và SharedPreferences (lưu phiên đăng nhập)
         db = AppDatabaseHelper.getInstance(this)
         session = OfflineSession(this)
 
@@ -57,6 +64,7 @@ class RegisterActivity : AppCompatActivity() {
         setEvent()
     }
 
+    /** Ánh xạ toàn bộ View từ activity_register.xml. */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         llBack = findViewById(R.id.llBack)
@@ -83,6 +91,7 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
+    /** Gán sự kiện quay lại màn Đăng nhập và nút Hoàn tất Đăng ký. */
     private fun setEvent() {
         llBack.setOnClickListener {
             finish()
@@ -97,6 +106,13 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Xử lý đăng ký tài khoản vào SQLite:
+     * 1. Kiểm tra họ tên, email không rỗng, mật khẩu >= 8 ký tự, xác nhận mật khẩu khớp và checkbox điều khoản.
+     * 2. Truy vấn `db.getUserByEmail(email)` để tránh trùng email đã có trong bảng `users`.
+     * 3. Lấy trình độ (`cgLevel`) & mục tiêu hàng ngày (`cgDailyGoal`) rồi chèn bản ghi mới bằng `db.registerUser(...)`.
+     * 4. Ghi phiên đăng nhập vào `OfflineSession` và mở `HomeActivity` (xóa back stack).
+     */
     private fun handleRegister() {
         val fullname = etFullname.text?.toString()?.trim().orEmpty()
         val email = etEmail.text?.toString()?.trim().orEmpty()

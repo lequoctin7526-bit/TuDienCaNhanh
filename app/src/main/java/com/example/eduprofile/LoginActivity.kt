@@ -24,6 +24,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
+/**
+ * Màn hình Đăng nhập (100% Offline):
+ * - Dữ liệu tài khoản được đọc/xác thực từ SQLite nội bộ ([AppDatabaseHelper], bảng `users` trong `cassavas_offline.db`).
+ * - Trạng thái phiên đăng nhập và "Ghi nhớ đăng nhập" được lưu vào SharedPreferences ([OfflineSession]).
+ * - Thứ tự khởi tạo: onCreate -> setControl() (ánh xạ View) -> setupWindowInsets() -> setEvent() (gán sự kiện) -> selectRole("USER").
+ */
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
@@ -57,6 +63,7 @@ class LoginActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_login)
 
+        // Kết nối SQLite cục bộ (cassavas_offline.db) làm nguồn xác thực tài khoản
         db = AppDatabaseHelper.getInstance(this)
 
         setControl()
@@ -65,6 +72,7 @@ class LoginActivity : AppCompatActivity() {
         selectRole("USER")
     }
 
+    /** Ánh xạ toàn bộ View từ activity_login.xml (không gán logic xử lý tại đây). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         btnSelectRoleUser = findViewById(R.id.btnSelectRoleUser)
@@ -91,6 +99,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /** Gán sự kiện click cho các nút chọn vai trò, Đăng nhập, Quên mật khẩu, Chế độ Khách và Đăng ký. */
     private fun setEvent() {
         btnSelectRoleUser.setOnClickListener {
             selectRole("USER")
@@ -108,6 +117,7 @@ class LoginActivity : AppCompatActivity() {
             showOfflineResetPasswordDialog()
         }
 
+        // Chế độ Khách: lưu phiên GUEST vào OfflineSession rồi vào thẳng HomeActivity
         btnGuestMode.setOnClickListener {
             session.startGuestSession()
             Toast.makeText(this, "Đang vào ứng dụng với Chế độ Khách (Offline SQLite)...", Toast.LENGTH_SHORT).show()
@@ -120,6 +130,10 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Đổi giao diện theo vai trò USER / ADMIN và tự điền email đã lưu từ [OfflineSession]
+     * (hoặc tài khoản demo mặc định có sẵn trong bảng `users` của SQLite).
+     */
     private fun selectRole(role: String) {
         selectedRole = role
         tilEmail.error = null
@@ -158,6 +172,14 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Xử lý đăng nhập Offline từ SQLite:
+     * 1. Kiểm tra rỗng ô email và mật khẩu.
+     * 2. Truy vấn bảng `users` qua `db.getUserByEmail(email)` để kiểm tra tồn tại & cờ khóa (`isBlocked`).
+     * 3. Đối chiếu email + mật khẩu trong SQLite qua `db.authenticateUser(email, password)`.
+     * 4. Kiểm tra đúng quyền `ADMIN` nếu user chọn tab Quản trị viên.
+     * 5. Lưu phiên + trạng thái `cbRememberMe.isChecked` vào `OfflineSession` rồi mở `AdminCmsActivity` hoặc `HomeActivity`.
+     */
     private fun handleLogin() {
         val email = etEmail.text?.toString()?.trim().orEmpty()
         val password = etPassword.text?.toString()?.trim().orEmpty()
@@ -221,6 +243,10 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Hộp thoại Quên mật khẩu Offline: cập nhật trực tiếp cột `password`
+     * trong bảng `users` (SQLite) qua `db.resetPasswordOffline(targetEmail, newPass)`.
+     */
     private fun showOfflineResetPasswordDialog() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
