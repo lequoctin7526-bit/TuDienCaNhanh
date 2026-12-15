@@ -19,29 +19,31 @@ import com.example.eduprofile.R
  */
 object MotionHelper {
 
+    private const val EXTRA_TAB_DIR = "EXTRA_TAB_DIR"
     private val easeOutExpo = PathInterpolator(0.16f, 1f, 0.3f, 1f)
+    private val fbSmooth = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     /**
-     * Gắn hiệu ứng nhấn đàn hồi (spring scale) cho nút/tab điều hướng mà không nuốt sự kiện onClick.
+     * Gắn hiệu ứng nhấn nhẹ nhàng kiểu Facebook/Instagram (không nảy quá đà).
      */
     @SuppressLint("ClickableViewAccessibility")
-    fun attachSpringPress(view: View, pressedScale: Float = 0.92f) {
+    fun attachSpringPress(view: View, pressedScale: Float = 0.94f) {
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     v.animate()
                         .scaleX(pressedScale)
                         .scaleY(pressedScale)
-                        .setDuration(110L)
-                        .setInterpolator(easeOutExpo)
+                        .setDuration(90L)
+                        .setInterpolator(fbSmooth)
                         .start()
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.animate()
                         .scaleX(1f)
                         .scaleY(1f)
-                        .setDuration(240L)
-                        .setInterpolator(OvershootInterpolator(1.6f))
+                        .setDuration(150L)
+                        .setInterpolator(fbSmooth)
                         .start()
                 }
             }
@@ -74,68 +76,45 @@ object MotionHelper {
     }
 
     /**
-     * Hoạt ảnh nảy & xoay nhẹ cho icon của tab đang được chọn khi chuyển trang.
+     * Chuyển đổi mượt mà cho icon tab đang chọn kiểu Facebook/Instagram (không nhảy/lắc).
      */
     fun animateActiveTabIcon(tabView: View) {
-        val density = tabView.resources.displayMetrics.density
         val group = tabView as? ViewGroup ?: return
         val firstChild = group.getChildAt(0) ?: return
 
-        firstChild.scaleX = 0.72f
-        firstChild.scaleY = 0.72f
-        firstChild.translationY = 5f * density
+        firstChild.scaleX = 0.92f
+        firstChild.scaleY = 0.92f
+        firstChild.alpha = 0.85f
         ObjectAnimator.ofPropertyValuesHolder(
             firstChild,
-            PropertyValuesHolder.ofFloat("scaleX", 0.72f, 1.12f, 1f),
-            PropertyValuesHolder.ofFloat("scaleY", 0.72f, 1.12f, 1f),
-            PropertyValuesHolder.ofFloat("translationY", 5f * density, -2f * density, 0f)
+            PropertyValuesHolder.ofFloat("scaleX", 0.92f, 1f),
+            PropertyValuesHolder.ofFloat("scaleY", 0.92f, 1f),
+            PropertyValuesHolder.ofFloat("alpha", 0.85f, 1f)
         ).apply {
-            duration = 420L
-            interpolator = OvershootInterpolator(1.4f)
+            duration = 190L
+            interpolator = fbSmooth
             start()
-        }
-
-        val iconView = when (firstChild) {
-            is ImageView -> firstChild
-            is FrameLayout -> (0 until firstChild.childCount)
-                .map { firstChild.getChildAt(it) }
-                .firstOrNull { it is ImageView }
-            else -> null
-        }
-        iconView?.let { icon ->
-            ObjectAnimator.ofPropertyValuesHolder(
-                icon,
-                PropertyValuesHolder.ofFloat("rotation", -10f, 6f, 0f),
-                PropertyValuesHolder.ofFloat("scaleX", 0.82f, 1.14f, 1f),
-                PropertyValuesHolder.ofFloat("scaleY", 0.82f, 1.14f, 1f)
-            ).apply {
-                duration = 460L
-                startDelay = 40L
-                interpolator = easeOutExpo
-                start()
-            }
         }
     }
 
     /**
-     * Hiệu ứng nảy nhẹ tức thì khi nhấn vào tab đang đứng hiện tại.
+     * Phản hồi chạm tinh tế khi nhấn lại vào tab đang đứng hiện tại.
      */
     fun playTabTapPulse(tabView: View) {
         val iconTarget = (tabView as? ViewGroup)?.getChildAt(0) ?: tabView
         ObjectAnimator.ofPropertyValuesHolder(
             iconTarget,
-            PropertyValuesHolder.ofFloat("scaleX", 1f, 1.18f, 1f),
-            PropertyValuesHolder.ofFloat("scaleY", 1f, 1.18f, 1f),
-            PropertyValuesHolder.ofFloat("rotation", 0f, -8f, 5f, 0f)
+            PropertyValuesHolder.ofFloat("scaleX", 1f, 0.92f, 1f),
+            PropertyValuesHolder.ofFloat("scaleY", 1f, 0.92f, 1f)
         ).apply {
-            duration = 340L
-            interpolator = OvershootInterpolator(1.5f)
+            duration = 170L
+            interpolator = fbSmooth
             start()
         }
     }
 
     /**
-     * Chuyển tab mượt mà theo hướng trái/phải kèm hiệu ứng thu phóng & mờ dần.
+     * Chuyển tab kiểu Facebook/Instagram: thanh điều hướng đứng yên, chỉ phần nội dung lướt nhẹ theo hướng tab.
      */
     fun navigateTab(
         activity: Activity,
@@ -144,16 +123,36 @@ object MotionHelper {
         toIndex: Int,
         finishCurrent: Boolean = true
     ) {
+        intent.putExtra(EXTRA_TAB_DIR, if (toIndex >= fromIndex) 1 else -1)
         activity.startActivity(intent)
-        val (enterAnim, exitAnim) = if (toIndex >= fromIndex) {
-            R.anim.nav_slide_in_right to R.anim.nav_slide_out_left
-        } else {
-            R.anim.nav_slide_in_left to R.anim.nav_slide_out_right
-        }
         @Suppress("DEPRECATION")
-        activity.overridePendingTransition(enterAnim, exitAnim)
+        activity.overridePendingTransition(R.anim.nav_fade_in, R.anim.nav_fade_out)
         if (finishCurrent) {
             activity.finish()
+        }
+    }
+
+    /**
+     * Lướt nhẹ phần nội dung phía trên theo hướng chuyển tab (giữ thanh điều hướng cố định).
+     */
+    fun applyContentSlideIfNeeded(activity: Activity?, contentView: View?) {
+        val act = activity ?: return
+        val view = contentView ?: return
+        val dir = act.intent?.getIntExtra(EXTRA_TAB_DIR, 0) ?: 0
+        if (dir == 0) return
+        act.intent?.removeExtra(EXTRA_TAB_DIR)
+
+        val offsetPx = dir * 24f * view.resources.displayMetrics.density
+        view.translationX = offsetPx
+        view.alpha = 0.88f
+        ObjectAnimator.ofPropertyValuesHolder(
+            view,
+            PropertyValuesHolder.ofFloat("translationX", offsetPx, 0f),
+            PropertyValuesHolder.ofFloat("alpha", 0.88f, 1f)
+        ).apply {
+            duration = 210L
+            interpolator = fbSmooth
+            start()
         }
     }
 }

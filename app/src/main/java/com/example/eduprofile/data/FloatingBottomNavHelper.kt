@@ -1,5 +1,6 @@
 package com.example.eduprofile.data
 
+import android.app.Activity
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
@@ -37,10 +38,15 @@ object FloatingBottomNavHelper {
             val shouldAnimateActive = bottomNavContainer.tag != TAG_NAV_ANIMATED
             if (shouldAnimateActive) {
                 bottomNavContainer.tag = TAG_NAV_ANIMATED
+                val act = bottomNavContainer.context as? Activity
+                val contentToSlide = scrollContainer ?: (bottomNavContainer.parent as? ViewGroup)?.getChildAt(0)
+                if (contentToSlide != null && contentToSlide !== bottomNavContainer) {
+                    MotionHelper.applyContentSlideIfNeeded(act, contentToSlide)
+                }
             }
             for (i in 0 until bottomNavContainer.childCount) {
                 val tab = bottomNavContainer.getChildAt(i)
-                MotionHelper.attachSpringPress(tab, pressedScale = 0.88f)
+                MotionHelper.attachSpringPress(tab, pressedScale = 0.94f)
                 if (shouldAnimateActive && (tab as? ViewGroup)?.getChildAt(0) is FrameLayout) {
                     tab.post { MotionHelper.animateActiveTabIcon(tab) }
                 }
