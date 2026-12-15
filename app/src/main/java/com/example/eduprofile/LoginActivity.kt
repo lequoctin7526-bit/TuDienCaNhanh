@@ -1,7 +1,6 @@
 package com.example.eduprofile
 
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -12,8 +11,6 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.appcompat.widget.AppCompatButton
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
@@ -28,15 +25,12 @@ import com.google.android.material.textfield.TextInputLayout
  * Màn hình Đăng nhập (100% Offline):
  * - Dữ liệu tài khoản được đọc/xác thực từ SQLite nội bộ ([AppDatabaseHelper], bảng `users` trong `cassavas_offline.db`).
  * - Trạng thái phiên đăng nhập và "Ghi nhớ đăng nhập" được lưu vào SharedPreferences ([OfflineSession]).
- * - Thứ tự khởi tạo: onCreate -> setControl() (ánh xạ View) -> setupWindowInsets() -> setEvent() (gán sự kiện) -> selectRole("USER").
+ * - Thứ tự khởi tạo: onCreate -> setControl() (ánh xạ View) -> setupWindowInsets() -> setEvent() (gán sự kiện).
+ * - Không điền sẵn tài khoản/mật khẩu; quyền USER hay ADMIN được xác định tự động theo cột `role` trong SQLite.
  */
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
-    private lateinit var btnSelectRoleUser: LinearLayout
-    private lateinit var btnSelectRoleAdmin: LinearLayout
-    private lateinit var tvRoleUserText: TextView
-    private lateinit var tvRoleAdminText: TextView
 
     private lateinit var tilEmail: TextInputLayout
     private lateinit var etEmail: TextInputEditText
@@ -45,12 +39,10 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var cbRememberMe: MaterialCheckBox
     private lateinit var tvForgotPassword: TextView
     private lateinit var btnLogin: MaterialButton
-    private lateinit var btnGuestMode: AppCompatButton
     private lateinit var tvRegister: TextView
 
     private lateinit var db: AppDatabaseHelper
     private lateinit var session: OfflineSession
-    private var selectedRole = "USER" // "USER" or "ADMIN"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         session = OfflineSession(this)
@@ -69,16 +61,11 @@ class LoginActivity : AppCompatActivity() {
         setControl()
         setupWindowInsets()
         setEvent()
-        selectRole("USER")
     }
 
     /** Ánh xạ toàn bộ View từ activity_login.xml (không gán logic xử lý tại đây). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
-        btnSelectRoleUser = findViewById(R.id.btnSelectRoleUser)
-        btnSelectRoleAdmin = findViewById(R.id.btnSelectRoleAdmin)
-        tvRoleUserText = findViewById(R.id.tvRoleUserText)
-        tvRoleAdminText = findViewById(R.id.tvRoleAdminText)
 
         tilEmail = findViewById(R.id.tilEmail)
         etEmail = findViewById(R.id.etEmail)
@@ -87,7 +74,6 @@ class LoginActivity : AppCompatActivity() {
         cbRememberMe = findViewById(R.id.cbRememberMe)
         tvForgotPassword = findViewById(R.id.tvForgotPassword)
         btnLogin = findViewById(R.id.btnLogin)
-        btnGuestMode = findViewById(R.id.btnGuestMode)
         tvRegister = findViewById(R.id.tvRegister)
     }
 
@@ -99,16 +85,8 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    /** Gán sự kiện click cho các nút chọn vai trò, Đăng nhập, Quên mật khẩu, Chế độ Khách và Đăng ký. */
+    /** Gán sự kiện click cho các nút Đăng nhập, Quên mật khẩu và Đăng ký. */
     private fun setEvent() {
-        btnSelectRoleUser.setOnClickListener {
-            selectRole("USER")
-        }
-
-        btnSelectRoleAdmin.setOnClickListener {
-            selectRole("ADMIN")
-        }
-
         btnLogin.setOnClickListener {
             handleLogin()
         }
@@ -117,58 +95,8 @@ class LoginActivity : AppCompatActivity() {
             showOfflineResetPasswordDialog()
         }
 
-        // Chế độ Khách: lưu phiên GUEST vào OfflineSession rồi vào thẳng HomeActivity
-        btnGuestMode.setOnClickListener {
-            session.startGuestSession()
-            Toast.makeText(this, "Đang vào ứng dụng với Chế độ Khách (Offline SQLite)...", Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, HomeActivity::class.java))
-            finish()
-        }
-
         tvRegister.setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
-        }
-    }
-
-    /**
-     * Đổi giao diện theo vai trò USER / ADMIN và tự điền email đã lưu từ [OfflineSession]
-     * (hoặc tài khoản demo mặc định có sẵn trong bảng `users` của SQLite).
-     */
-    private fun selectRole(role: String) {
-        selectedRole = role
-        tilEmail.error = null
-        tilPassword.error = null
-
-        val colorWhite = ContextCompat.getColor(this, R.color.white)
-        val colorDark = ContextCompat.getColor(this, R.color.admin_slate_dark)
-
-        if (role == "USER") {
-            btnSelectRoleUser.setBackgroundResource(R.drawable.bg_tab_admin_active)
-            tvRoleUserText.setTextColor(colorWhite)
-
-            btnSelectRoleAdmin.setBackgroundResource(R.drawable.bg_btn_menu_white)
-            tvRoleAdminText.setTextColor(colorDark)
-
-            val savedEmail = if (session.rememberMe && session.currentRole == "USER") {
-                session.currentUserEmail
-            } else {
-                OfflineSession.DEFAULT_USER_EMAIL
-            }
-            etEmail.setText(savedEmail)
-            etPassword.setText("12345678")
-            btnLogin.text = "➔ Đăng nhập Sổ Tay Học Viên (Offline)"
-            btnLogin.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.primary_purple))
-        } else {
-            btnSelectRoleAdmin.setBackgroundResource(R.drawable.bg_tab_admin_active)
-            tvRoleAdminText.setTextColor(colorWhite)
-
-            btnSelectRoleUser.setBackgroundResource(R.drawable.bg_btn_menu_white)
-            tvRoleUserText.setTextColor(colorDark)
-
-            etEmail.setText("admin@cassavas.edu.vn")
-            etPassword.setText("12345678")
-            btnLogin.text = "🛡️ Đăng nhập Quản Trị Hệ Thống (Offline)"
-            btnLogin.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.admin_orange))
         }
     }
 
@@ -177,8 +105,7 @@ class LoginActivity : AppCompatActivity() {
      * 1. Kiểm tra rỗng ô email và mật khẩu.
      * 2. Truy vấn bảng `users` qua `db.getUserByEmail(email)` để kiểm tra tồn tại & cờ khóa (`isBlocked`).
      * 3. Đối chiếu email + mật khẩu trong SQLite qua `db.authenticateUser(email, password)`.
-     * 4. Kiểm tra đúng quyền `ADMIN` nếu user chọn tab Quản trị viên.
-     * 5. Lưu phiên + trạng thái `cbRememberMe.isChecked` vào `OfflineSession` rồi mở `AdminCmsActivity` hoặc `HomeActivity`.
+     * 4. Tự động phân quyền theo cột `role` trong SQLite, lưu phiên vào `OfflineSession` rồi mở `AdminCmsActivity` hoặc `HomeActivity`.
      */
     private fun handleLogin() {
         val email = etEmail.text?.toString()?.trim().orEmpty()
@@ -219,12 +146,7 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        if (selectedRole == "ADMIN" && authedUser.role != "ADMIN") {
-            tilEmail.error = "Tài khoản này không có quyền Quản trị viên (Admin)"
-            return
-        }
-
-        val effectiveRole = if (selectedRole == "ADMIN") "ADMIN" else authedUser.role
+        val effectiveRole = authedUser.role
         session.saveLoginSession(
             email = authedUser.email,
             fullname = authedUser.fullname,

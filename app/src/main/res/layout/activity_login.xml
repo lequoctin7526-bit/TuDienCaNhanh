@@ -65,123 +65,19 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tvAppTitle" />
 
-        <!-- Role Selection Container -->
-        <LinearLayout
-            android:id="@+id/layoutRoleSelect"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_btn_admin_import"
-            android:orientation="vertical"
-            android:padding="12dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvAppSubtitle">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:letterSpacing="0.04"
-                    android:text="CHỌN VAI TRÒ ĐĂNG NHẬP (ROLE-BASED AUTH)"
-                    android:textColor="@color/primary_purple"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Tự điền tài khoản mẫu"
-                    android:textColor="#94A3B8"
-                    android:textSize="9.5sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/btnSelectRoleUser"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_tab_admin_active"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:paddingVertical="9dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="👤"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvRoleUserText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="Học viên (User)"
-                        android:textColor="@color/white"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/btnSelectRoleAdmin"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_btn_menu_white"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:paddingVertical="9dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🛡️"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvRoleAdminText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:text="Quản trị (Admin)"
-                        android:textColor="#475569"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
         <!-- Label: Email / Username -->
         <TextView
             android:id="@+id/tvEmailLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:letterSpacing="0.04"
             android:text="@string/label_email"
             android:textColor="@color/text_label"
             android:textSize="11sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/layoutRoleSelect" />
+            app:layout_constraintTop_toBottomOf="@id/tvAppSubtitle" />
 
         <!-- Input: Email -->
         <com.google.android.material.textfield.TextInputLayout
@@ -301,74 +197,18 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/cbRememberMe" />
 
-        <!-- Divider Row -->
-        <View
-            android:id="@+id/dividerLeft"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginEnd="12dp"
-            android:background="@color/border_light"
-            app:layout_constraintBottom_toBottomOf="@id/tvDividerText"
-            app:layout_constraintEnd_toStartOf="@id/tvDividerText"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@id/tvDividerText" />
-
-        <TextView
-            android:id="@+id/tvDividerText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:letterSpacing="0.04"
-            android:text="@string/or_continue_with"
-            android:textColor="@color/text_label"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/btnLogin" />
-
-        <View
-            android:id="@+id/dividerRight"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginStart="12dp"
-            android:background="@color/border_light"
-            app:layout_constraintBottom_toBottomOf="@id/tvDividerText"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/tvDividerText"
-            app:layout_constraintTop_toTopOf="@id/tvDividerText" />
-
-        <!-- Guest Mode Button (Offline SQLite) -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnGuestMode"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_guest_btn"
-            android:drawableStart="@drawable/ic_database"
-            android:drawablePadding="10dp"
-            android:paddingHorizontal="16dp"
-            android:text="@string/btn_guest_mode"
-            android:textAllCaps="false"
-            android:textColor="@color/primary_purple"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvDividerText" />
-
         <!-- Footer: Don't have an account? Register -->
         <LinearLayout
             android:id="@+id/llFooter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="28dp"
             android:gravity="center"
             android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/btnGuestMode">
+            app:layout_constraintTop_toBottomOf="@id/btnLogin">
 
             <TextView
                 android:layout_width="wrap_content"
