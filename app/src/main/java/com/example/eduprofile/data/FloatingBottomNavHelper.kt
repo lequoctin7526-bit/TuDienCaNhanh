@@ -1,0 +1,66 @@
+package com.example.eduprofile.data
+
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.graphics.Insets
+import com.example.eduprofile.R
+
+/**
+ * Áp dụng giao diện thanh điều hướng dưới dạng dock nổi kính mờ (floating glassmorphism)
+ * và đảm bảo vùng cuộn phía trên luôn chừa khoảng trống để không bị che khuất nội dung.
+ */
+object FloatingBottomNavHelper {
+
+    fun applyFloatingGlassStyle(
+        bottomNavContainer: View,
+        systemBars: Insets,
+        scrollContainer: View? = null,
+        applyTopInsetToScroll: Boolean = false
+    ) {
+        val density = bottomNavContainer.resources.displayMetrics.density
+        val marginH = (14 * density).toInt()
+        val marginBottom = systemBars.bottom + (10 * density).toInt()
+        val padH = (6 * density).toInt()
+        val padV = (8 * density).toInt()
+
+        bottomNavContainer.setBackgroundResource(R.drawable.bg_bottom_nav_glass)
+        bottomNavContainer.elevation = 16 * density
+        bottomNavContainer.translationZ = 4 * density
+        bottomNavContainer.clipToOutline = true
+        bottomNavContainer.outlineAmbientShadowColor = Color.parseColor("#384F46E5")
+        bottomNavContainer.outlineSpotShadowColor = Color.parseColor("#4D4F46E5")
+        bottomNavContainer.setPadding(padH, padV, padH, padV)
+
+        (bottomNavContainer.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            if (lp.leftMargin != marginH || lp.rightMargin != marginH || lp.bottomMargin != marginBottom) {
+                lp.setMargins(marginH, lp.topMargin, marginH, marginBottom)
+                bottomNavContainer.layoutParams = lp
+            }
+        }
+
+        if (scrollContainer != null) {
+            val topPad = if (applyTopInsetToScroll) systemBars.top else scrollContainer.paddingTop
+            val fallbackBottomPad = (104 * density).toInt() + systemBars.bottom
+            (scrollContainer as? ViewGroup)?.clipToPadding = false
+            scrollContainer.setPadding(
+                scrollContainer.paddingLeft,
+                topPad,
+                scrollContainer.paddingRight,
+                maxOf(fallbackBottomPad, scrollContainer.paddingBottom)
+            )
+            bottomNavContainer.post {
+                val barHeight = bottomNavContainer.height
+                if (barHeight > 0) {
+                    val exactReserved = barHeight + marginBottom + (16 * density).toInt()
+                    scrollContainer.setPadding(
+                        scrollContainer.paddingLeft,
+                        topPad,
+                        scrollContainer.paddingRight,
+                        exactReserved
+                    )
+                }
+            }
+        }
+    }
+}

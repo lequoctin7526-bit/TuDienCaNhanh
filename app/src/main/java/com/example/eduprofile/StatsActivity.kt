@@ -19,6 +19,7 @@ import androidx.cardview.widget.CardView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.example.eduprofile.data.OfflineSession
 
 class StatsActivity : AppCompatActivity() {
@@ -177,10 +178,12 @@ class StatsActivity : AppCompatActivity() {
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            scrollContainer.setPadding(0, systemBars.top, 0, 0)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            FloatingBottomNavHelper.applyFloatingGlassStyle(
+                bottomNavContainer = bottomNavContainer,
+                systemBars = systemBars,
+                scrollContainer = scrollContainer,
+                applyTopInsetToScroll = true
+            )
             insets
         }
     }

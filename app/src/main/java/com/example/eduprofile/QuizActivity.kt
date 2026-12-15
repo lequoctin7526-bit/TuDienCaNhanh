@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
+import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
@@ -149,9 +150,10 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
-            val padTop = (8 * resources.displayMetrics.density).toInt()
-            val padHoriz = (4 * resources.displayMetrics.density).toInt()
-            bottomNavContainer.setPadding(padHoriz, padTop, padHoriz, systemBars.bottom + padTop)
+            FloatingBottomNavHelper.applyFloatingGlassStyle(
+                bottomNavContainer = bottomNavContainer,
+                systemBars = systemBars
+            )
             insets
         }
     }
