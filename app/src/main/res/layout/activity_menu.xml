@@ -27,7 +27,7 @@
             android:layout_height="match_parent"
             android:fillViewport="true"
             android:overScrollMode="never"
-            android:scrollbars="none">
+            android:scrollbars="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
