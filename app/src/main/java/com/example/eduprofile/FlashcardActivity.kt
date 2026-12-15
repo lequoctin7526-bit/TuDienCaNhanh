@@ -14,7 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
@@ -230,7 +231,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnBack.setOnClickListener { finish() }
 
         tabModeFlashcard.setOnClickListener {
-            Toast.makeText(this, "Đang ở chế độ Flashcard 3D (Offline)", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đang ở chế độ Flashcard 3D (Offline)")
         }
 
         tabModeQuiz.setOnClickListener {
@@ -242,7 +243,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (isAnimating || flashcardList.isEmpty()) return@setOnClickListener
             flashcardList.shuffle()
             resetToActiveDeck()
-            Toast.makeText(this, "Đã xáo trộn thứ tự các thẻ Flashcard 3D!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã xáo trộn thứ tự các thẻ Flashcard 3D!")
         }
 
         cardFront.setOnClickListener { flipCard3D() }
@@ -267,7 +268,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             db.updateWordBookmark(item.id, item.isBookmarked)
             updateBookmarkIcon(item.isBookmarked)
             val msg = if (item.isBookmarked) "Đã lưu vào SQLite yêu thích" else "Đã bỏ đánh dấu"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            showAppNotice(msg)
         }
 
         btnRatingAgain.setOnClickListener { handleRating(ratingScore = 1, intervalDays = 1) }
@@ -284,34 +285,31 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            startActivity(intent)
-            finish()
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            MotionHelper.navigateTab(this, intent, 3, 0)
         }
 
         navLookup.setOnClickListener {
-            startActivity(Intent(this, LookupActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, LookupActivity::class.java), 3, 1)
         }
 
         navNotebook.setOnClickListener {
-            startActivity(Intent(this, NotebookActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, NotebookActivity::class.java), 3, 2)
         }
 
         navSRS.setOnClickListener {
-            Toast.makeText(this, "Bạn đang trong phòng Ôn tập SRS (Flashcard 3D)", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Bạn đang trong phòng Ôn tập SRS (Flashcard 3D)")
         }
 
         navStats.setOnClickListener {
-            startActivity(Intent(this, StatsActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, StatsActivity::class.java), 3, 4)
         }
 
         navAccount.setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, ProfileActivity::class.java), 3, 5)
         }
     }
 
@@ -512,7 +510,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvQueueRemaining.text = "0 từ còn lại"
         progressBarSession.progress = progressBarSession.max
 
-        Toast.makeText(this, "Đã lưu tiến độ SM-2 vào SQLite Offline! 🎉", Toast.LENGTH_LONG).show()
+        showAppNotice("Đã lưu tiến độ SM-2 vào SQLite Offline! 🎉", longDuration = true)
     }
 
     private fun speakWord(word: String) {
@@ -520,7 +518,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
             tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "FlashcardTTS")
         } else {
-            Toast.makeText(this, "Đang phát âm Offline: $word", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đang phát âm Offline: $word")
         }
     }
 

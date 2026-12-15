@@ -10,7 +10,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -270,7 +270,7 @@ class AdminCmsActivity : AppCompatActivity() {
         btnImportCsv.setOnClickListener {
             val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
             val (file, count) = db.exportWordsToCsv(exportDir)
-            Toast.makeText(this, "Đã sao lưu $count từ điển Offline ra CSV:\n${file.name}", Toast.LENGTH_LONG).show()
+            showAppNotice("Đã sao lưu $count từ điển Offline ra CSV:\n${file.name}", longDuration = true)
         }
 
         btnAddStandardWord.setOnClickListener {
@@ -308,35 +308,35 @@ class AdminCmsActivity : AppCompatActivity() {
             val u = managedUsers.getOrNull(0) ?: return@setOnClickListener
             val newRole = db.toggleUserRole(u.id)
             bindOfflineAdminData()
-            Toast.makeText(this, "Đã đổi quyền ${u.fullname} thành $newRole (SQLite)", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã đổi quyền ${u.fullname} thành $newRole (SQLite)")
         }
         btnToggleBlockUser1.setOnClickListener {
             val u = managedUsers.getOrNull(0) ?: return@setOnClickListener
             val nextBlocked = !u.isBlocked
             db.toggleUserBlocked(u.id, nextBlocked)
             bindOfflineAdminData()
-            Toast.makeText(this, if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}", Toast.LENGTH_SHORT).show()
+            showAppNotice(if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}")
         }
 
         btnChangeRoleUser2.setOnClickListener {
-            Toast.makeText(this, "Tài khoản Quản trị viên cấp cao nhất", Toast.LENGTH_SHORT).show()
+            showAppNotice("Tài khoản Quản trị viên cấp cao nhất")
         }
         btnToggleBlockUser2.setOnClickListener {
-            Toast.makeText(this, "Không thể khóa tài khoản Root Admin!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Không thể khóa tài khoản Root Admin!")
         }
 
         btnChangeRoleUser3.setOnClickListener {
             val u = managedUsers.getOrNull(2) ?: return@setOnClickListener
             val newRole = db.toggleUserRole(u.id)
             bindOfflineAdminData()
-            Toast.makeText(this, "Đã đổi quyền ${u.fullname} thành $newRole (SQLite)", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã đổi quyền ${u.fullname} thành $newRole (SQLite)")
         }
         btnToggleBlockUser3.setOnClickListener {
             val u = managedUsers.getOrNull(2) ?: return@setOnClickListener
             val nextBlocked = !u.isBlocked
             db.toggleUserBlocked(u.id, nextBlocked)
             bindOfflineAdminData()
-            Toast.makeText(this, if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}", Toast.LENGTH_SHORT).show()
+            showAppNotice(if (nextBlocked) "Đã khóa ${u.fullname}" else "Đã mở khóa ${u.fullname}")
         }
 
         btnTogglePack1.setOnClickListener { packs.getOrNull(0)?.let { togglePackState(btnTogglePack1, it) } }
@@ -426,7 +426,7 @@ class AdminCmsActivity : AppCompatActivity() {
                     .withEndAction {
                         if (isFinishing || isDestroyed) return@withEndAction
                         bindOfflineAdminData()
-                        Toast.makeText(this, "Đã duyệt \"${word.word}\" vào SQLite thành công! 🎉", Toast.LENGTH_SHORT).show()
+                        showAppNotice("Đã duyệt \"${word.word}\" vào SQLite thành công! 🎉")
                     }
                     .start()
             }
@@ -446,7 +446,7 @@ class AdminCmsActivity : AppCompatActivity() {
                     .withEndAction {
                         if (isFinishing || isDestroyed) return@withEndAction
                         bindOfflineAdminData()
-                        Toast.makeText(this, "Đã từ chối từ vựng \"${word.word}\".", Toast.LENGTH_SHORT).show()
+                        showAppNotice("Đã từ chối từ vựng \"${word.word}\".")
                     }
                     .start()
             }
@@ -500,12 +500,12 @@ class AdminCmsActivity : AppCompatActivity() {
         } else {
             "Đã chuyển gói \"${pack.title}\" về bản nháp"
         }
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        showAppNotice(msg)
     }
 
     private fun resolveIssue(btnResolve: TextView, issue: AppDatabaseHelper.IssueRecord) {
         if (issue.isResolved) {
-            Toast.makeText(this, "Báo lỗi này đã được xử lý xong", Toast.LENGTH_SHORT).show()
+            showAppNotice("Báo lỗi này đã được xử lý xong")
             return
         }
 
@@ -515,7 +515,7 @@ class AdminCmsActivity : AppCompatActivity() {
             .setPositiveButton("Đã chỉnh sửa & Hoàn tất") { _, _ ->
                 db.resolveIssueReport(issue.id)
                 bindOfflineAdminData()
-                Toast.makeText(this, "Đã cập nhật và sửa lỗi từ \"${issue.word}\"! ✓", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã cập nhật và sửa lỗi từ \"${issue.word}\"! ✓")
             }
             .setNegativeButton("Để sau", null)
             .show()

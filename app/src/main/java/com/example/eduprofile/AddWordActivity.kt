@@ -7,7 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
@@ -158,10 +158,10 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
                     tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "AddWordTTS")
                 } else {
-                    Toast.makeText(this, "Phát âm Offline: $text", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Phát âm Offline: $text")
                 }
             } else {
-                Toast.makeText(this, "Nhập từ vựng tiếng Anh để nghe phát âm", Toast.LENGTH_SHORT).show()
+                showAppNotice("Nhập từ vựng tiếng Anh để nghe phát âm")
             }
         }
 
@@ -253,14 +253,14 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (word.isEmpty()) {
             tilWord.error = getString(R.string.err_word_empty)
             etWord.requestFocus()
-            Toast.makeText(this, R.string.err_word_empty, Toast.LENGTH_SHORT).show()
+            showAppNotice(R.string.err_word_empty)
             return
         }
 
         if (meaning.isEmpty()) {
             tilMeaning.error = getString(R.string.err_meaning_empty)
             etMeaning.requestFocus()
-            Toast.makeText(this, R.string.err_meaning_empty, Toast.LENGTH_SHORT).show()
+            showAppNotice(R.string.err_meaning_empty)
             return
         }
 
@@ -280,7 +280,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         )
 
         if (rowId == -1L) {
-            Toast.makeText(this, "Không thể lưu từ vựng vào SQLite!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Không thể lưu từ vựng vào SQLite!")
             return
         }
 
@@ -298,7 +298,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         setResult(RESULT_OK, resultIntent)
         val successMsg = "Đã lưu từ \"$word\" ($selectedPos) vào Sổ tay \"$selectedTopic\" (Offline)!"
-        Toast.makeText(this, successMsg, Toast.LENGTH_LONG).show()
+        showAppNotice(successMsg, longDuration = true)
 
         finish()
     }

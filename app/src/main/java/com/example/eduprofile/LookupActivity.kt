@@ -16,7 +16,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -25,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.CameraPermissionHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
@@ -93,11 +94,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startActivity(Intent(this, CameraScannerActivity::class.java))
         } else {
             session.cameraEnabled = false
-            Toast.makeText(
-                this,
-                "Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.",
-                Toast.LENGTH_LONG
-            ).show()
+            showAppNotice("Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.", longDuration = true)
         }
     }
 
@@ -219,7 +216,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnVoiceSearch.setOnClickListener {
-            Toast.makeText(this, "Tìm kiếm bằng giọng nói đang dùng từ điển Offline", Toast.LENGTH_SHORT).show()
+            showAppNotice("Tìm kiếm bằng giọng nói đang dùng từ điển Offline")
         }
 
         btnCameraSearch.setOnClickListener {
@@ -236,7 +233,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnClearHistory.setOnClickListener {
             db.clearSearchHistory()
             recentChips.forEach { it.visibility = View.GONE }
-            Toast.makeText(this, "Đã xóa lịch sử tra cứu Offline", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã xóa lịch sử tra cứu Offline")
         }
 
         btnAddNewWord.setOnClickListener {
@@ -244,34 +241,31 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            startActivity(intent)
-            finish()
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            MotionHelper.navigateTab(this, intent, 1, 0)
         }
 
         navLookup.setOnClickListener {
-            Toast.makeText(this, "Đang ở màn hình Tra cứu Offline", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Đang ở màn hình Tra cứu Offline")
         }
 
         navNotebook.setOnClickListener {
-            startActivity(Intent(this, NotebookActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, NotebookActivity::class.java), 1, 2)
         }
 
         navSRS.setOnClickListener {
-            startActivity(Intent(this, FlashcardActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, FlashcardActivity::class.java), 1, 3)
         }
 
         navStats.setOnClickListener {
-            startActivity(Intent(this, StatsActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, StatsActivity::class.java), 1, 4)
         }
 
         navAccount.setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, ProfileActivity::class.java), 1, 5)
         }
     }
 
@@ -456,7 +450,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 ).apply { topMargin = dp(10) }
                 setOnClickListener {
                     db.addWordToNotebook(best.id)
-                    Toast.makeText(this@LookupActivity, "Đã lưu '${best.word}' vào Sổ tay!", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã lưu '${best.word}' vào Sổ tay!")
                     loadOfflineData()
                 }
             }
@@ -551,11 +545,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 bookmarked = !bookmarked
                 db.updateWordBookmark(item.id, bookmarked)
                 setImageResource(if (bookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark)
-                Toast.makeText(
-                    this@LookupActivity,
-                    if (bookmarked) "Đã lưu '${item.word}'" else "Đã bỏ lưu '${item.word}'",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showAppNotice(if (bookmarked) "Đã lưu '${item.word}'" else "Đã bỏ lưu '${item.word}'")
             }
         }
         topRow.addView(btnBookmark)
@@ -660,7 +650,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 2 -> "Đang lọc từ điển Offline: Nhật - Việt"
                 else -> "Đang hiển thị: Tất cả từ điển Offline"
             }
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            showAppNotice(msg)
         }
     }
 
@@ -692,7 +682,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (q.isNotEmpty()) {
             db.addSearchHistory(q)
             loadOfflineData()
-            Toast.makeText(this, "Đã tra cứu Offline: $q", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã tra cứu Offline: $q")
         }
     }
 
@@ -701,7 +691,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
             tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
         }
-        Toast.makeText(this, "Phát âm Offline: $word", Toast.LENGTH_SHORT).show()
+        showAppNotice("Phát âm Offline: $word")
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

@@ -12,7 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +21,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.CameraPermissionHelper
 import com.example.eduprofile.data.OfflineSession
 import com.example.eduprofile.data.ProfileMediaHelper
@@ -89,11 +90,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startActivity(Intent(this, CameraScannerActivity::class.java))
         } else {
             session.cameraEnabled = false
-            Toast.makeText(
-                this,
-                "Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.",
-                Toast.LENGTH_LONG
-            ).show()
+            showAppNotice("Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.", longDuration = true)
         }
     }
 
@@ -222,7 +219,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         btnVoiceSearch.setOnClickListener {
-            Toast.makeText(this, "Tính năng nhận diện giọng nói đang dùng bộ từ điển Offline", Toast.LENGTH_SHORT).show()
+            showAppNotice("Tính năng nhận diện giọng nói đang dùng bộ từ điển Offline")
         }
 
         btnCameraSearch.setOnClickListener {
@@ -269,10 +266,10 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             db.updateWordBookmarkByName(wotdWord, isWotdBookmarked)
             if (isWotdBookmarked) {
                 btnBookmarkWotd.setImageResource(R.drawable.ic_bookmark_gold)
-                Toast.makeText(this, "Đã lưu '$wotdWord' vào Sổ tay Offline", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã lưu '$wotdWord' vào Sổ tay Offline")
             } else {
                 btnBookmarkWotd.setImageResource(R.drawable.ic_bookmark_white)
-                Toast.makeText(this, "Đã bỏ lưu khỏi Sổ tay", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã bỏ lưu khỏi Sổ tay")
             }
         }
 
@@ -286,27 +283,28 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // Bottom Navigation
         navHome.setOnClickListener {
-            Toast.makeText(this, "Đang ở Trang chủ (Offline SQLite)", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Đang ở Trang chủ (Offline SQLite)")
         }
 
         navLookup.setOnClickListener {
-            startActivity(Intent(this, LookupActivity::class.java))
+            MotionHelper.navigateTab(this, Intent(this, LookupActivity::class.java), 0, 1, finishCurrent = false)
         }
 
         navNotebook.setOnClickListener {
-            startActivity(Intent(this, NotebookActivity::class.java))
+            MotionHelper.navigateTab(this, Intent(this, NotebookActivity::class.java), 0, 2, finishCurrent = false)
         }
 
         navSRS.setOnClickListener {
-            startActivity(Intent(this, FlashcardActivity::class.java))
+            MotionHelper.navigateTab(this, Intent(this, FlashcardActivity::class.java), 0, 3, finishCurrent = false)
         }
 
         navStats.setOnClickListener {
-            startActivity(Intent(this, StatsActivity::class.java))
+            MotionHelper.navigateTab(this, Intent(this, StatsActivity::class.java), 0, 4, finishCurrent = false)
         }
 
         navAccount.setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
+            MotionHelper.navigateTab(this, Intent(this, ProfileActivity::class.java), 0, 5, finishCurrent = false)
         }
     }
 
@@ -342,7 +340,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 3 -> "Từ điển Hàn - Việt (Offline)"
                 else -> "Tất cả bộ từ điển Offline"
             }
-            Toast.makeText(this, "Đã chọn: $label", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã chọn: $label")
         }
     }
 
@@ -355,7 +353,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             startActivity(intent)
         } else {
-            Toast.makeText(this, "Nhập từ khóa để tra cứu Offline", Toast.LENGTH_SHORT).show()
+            showAppNotice("Nhập từ khóa để tra cứu Offline")
         }
     }
 
@@ -364,7 +362,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             tts?.language = locale
             tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "tts_$word")
         }
-        Toast.makeText(this, "Phát âm Offline [${locale.country}]: $word", Toast.LENGTH_SHORT).show()
+        showAppNotice("Phát âm Offline [${locale.country}]: $word")
     }
 
     override fun onInit(status: Int) {

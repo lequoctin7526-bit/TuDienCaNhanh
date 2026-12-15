@@ -10,13 +10,14 @@ import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
@@ -24,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.OfflineSession
 import java.text.NumberFormat
 import java.util.Calendar
@@ -465,21 +467,17 @@ class StatsActivity : AppCompatActivity() {
 
     private fun setEvent() {
         cardStreak.setOnClickListener {
-            Toast.makeText(
-                this,
-                "🔥 Bạn đang duy trì chuỗi học tập $streakDays ngày liên tục (Offline SQLite)!",
-                Toast.LENGTH_SHORT
-            ).show()
+            showAppNotice("🔥 Bạn đang duy trì chuỗi học tập $streakDays ngày liên tục (Offline SQLite)!")
         }
 
         boxNewWords.setOnClickListener {
-            Toast.makeText(this, "📚 Bạn có $countNew từ vựng mới thêm đang chờ học", Toast.LENGTH_SHORT).show()
+            showAppNotice("📚 Bạn có $countNew từ vựng mới thêm đang chờ học")
         }
         boxLearningWords.setOnClickListener {
-            Toast.makeText(this, "⚡ Bạn có $countLearning từ vựng đang ghi nhớ trong chu trình SM-2", Toast.LENGTH_SHORT).show()
+            showAppNotice("⚡ Bạn có $countLearning từ vựng đang ghi nhớ trong chu trình SM-2")
         }
         boxMasteredWords.setOnClickListener {
-            Toast.makeText(this, "⭐ Xuất sắc! Bạn đã thuộc lòng $countMastered từ vựng", Toast.LENGTH_SHORT).show()
+            showAppNotice("⭐ Xuất sắc! Bạn đã thuộc lòng $countMastered từ vựng")
         }
 
         boxWeekAdded.setOnClickListener { applyWordFilter("WEEK_ADDED") }
@@ -498,11 +496,7 @@ class StatsActivity : AppCompatActivity() {
             col.setOnClickListener {
                 if (index !in weeklyCounts.indices) return@setOnClickListener
                 val dayData = weeklyCounts[index]
-                Toast.makeText(
-                    this,
-                    "📊 ${dayData.first}: Đã ôn ${dayData.second} từ vựng",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showAppNotice("📊 ${dayData.first}: Đã ôn ${dayData.second} từ vựng")
 
                 ObjectAnimator.ofPropertyValuesHolder(
                     bars[index],
@@ -517,38 +511,38 @@ class StatsActivity : AppCompatActivity() {
         }
 
         navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            startActivity(intent)
-            finish()
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            MotionHelper.navigateTab(this, intent, 4, 0)
         }
 
         navLookup.setOnClickListener {
-            startActivity(Intent(this, LookupActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, LookupActivity::class.java), 4, 1)
         }
 
         navNotebook.setOnClickListener {
-            startActivity(Intent(this, NotebookActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, NotebookActivity::class.java), 4, 2)
         }
 
         navSRS.setOnClickListener {
-            startActivity(Intent(this, FlashcardActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, FlashcardActivity::class.java), 4, 3)
         }
 
         navStats.setOnClickListener {
-            Toast.makeText(this, "Bạn đang ở màn hình Thống kê học tập", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Bạn đang ở màn hình Thống kê học tập")
         }
 
         navAccount.setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, ProfileActivity::class.java), 4, 5)
         }
     }
 
     private fun startAnimations() {
+        ((scrollContainer as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.let {
+            MotionHelper.staggerChildren(it)
+        }
         daysAnimator = ValueAnimator.ofInt(0, streakDays).apply {
             duration = 800
             interpolator = AccelerateDecelerateInterpolator()

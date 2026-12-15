@@ -9,7 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,11 +74,11 @@ class MenuActivity : AppCompatActivity() {
             ReminderHelper.scheduleDailyReminder(this, session.reminderHour, session.reminderMinute)
             ReminderHelper.showReminderNotification(this)
             bindOfflineMenuData()
-            Toast.makeText(this, "Đã bật thông báo nhắc học hàng ngày!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã bật thông báo nhắc học hàng ngày!")
         } else {
             session.reminderEnabled = false
             bindOfflineMenuData()
-            Toast.makeText(this, "Bạn chưa cấp quyền thông báo", Toast.LENGTH_SHORT).show()
+            showAppNotice("Bạn chưa cấp quyền thông báo")
         }
     }
 
@@ -88,11 +88,11 @@ class MenuActivity : AppCompatActivity() {
         if (granted) {
             session.cameraEnabled = true
             bindOfflineMenuData()
-            Toast.makeText(this, "Đã cấp quyền & bật Camera quét từ!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã cấp quyền & bật Camera quét từ!")
         } else {
             session.cameraEnabled = false
             bindOfflineMenuData()
-            Toast.makeText(this, "Quyền Camera bị từ chối. Camera vẫn TẮT.", Toast.LENGTH_SHORT).show()
+            showAppNotice("Quyền Camera bị từ chối. Camera vẫn TẮT.")
         }
     }
 
@@ -206,15 +206,11 @@ class MenuActivity : AppCompatActivity() {
         menuItemExport.setOnClickListener {
             val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
             val (file, count) = db.exportWordsToCsv(exportDir)
-            Toast.makeText(this, "Đã xuất $count từ ra CSV:\n${file.absolutePath}", Toast.LENGTH_LONG).show()
+            showAppNotice("Đã xuất $count từ ra CSV:\n${file.absolutePath}", longDuration = true)
         }
 
         menuItemImport.setOnClickListener {
-            Toast.makeText(
-                this,
-                "Kho Offline SQLite hiện có ${db.getDictionaryWords().size} từ vựng sẵn sàng sử dụng!",
-                Toast.LENGTH_SHORT
-            ).show()
+            showAppNotice("Kho Offline SQLite hiện có ${db.getDictionaryWords().size} từ vựng sẵn sàng sử dụng!")
         }
 
         menuItemOffline.setOnClickListener {
@@ -228,7 +224,7 @@ class MenuActivity : AppCompatActivity() {
             } else {
                 "Đã tắt chế độ ưu tiên Offline"
             }
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            showAppNotice(msg)
         }
 
         menuItemReminder.setOnClickListener {
@@ -242,7 +238,7 @@ class MenuActivity : AppCompatActivity() {
                     session.reminderEnabled = true
                     ReminderHelper.scheduleDailyReminder(this, session.reminderHour, session.reminderMinute)
                     ReminderHelper.showReminderNotification(this)
-                    Toast.makeText(this, "Đã đặt lịch nhắc ôn tập hàng ngày!", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã đặt lịch nhắc ôn tập hàng ngày!")
                 } else {
                     isBindingUi = true
                     switchReminder.isChecked = false
@@ -252,7 +248,7 @@ class MenuActivity : AppCompatActivity() {
             } else {
                 session.reminderEnabled = false
                 ReminderHelper.cancelDailyReminder(this)
-                Toast.makeText(this, "Đã tắt thông báo nhắc ôn tập", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã tắt thông báo nhắc ôn tập")
             }
         }
 
@@ -265,7 +261,7 @@ class MenuActivity : AppCompatActivity() {
             if (isChecked) {
                 if (CameraPermissionHelper.hasCameraPermission(this)) {
                     session.cameraEnabled = true
-                    Toast.makeText(this, "Đã bật Camera quét từ Offline", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã bật Camera quét từ Offline")
                 } else {
                     isBindingUi = true
                     switchCameraMenu.isChecked = false
@@ -274,7 +270,7 @@ class MenuActivity : AppCompatActivity() {
                 }
             } else {
                 session.cameraEnabled = false
-                Toast.makeText(this, "Đã tắt Camera (trạng thái mặc định)", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã tắt Camera (trạng thái mặc định)")
             }
         }
 
@@ -286,10 +282,10 @@ class MenuActivity : AppCompatActivity() {
             session.darkModeEnabled = isChecked
             if (isChecked) {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-                Toast.makeText(this, "Đã bật Giao diện Ban đêm (Dark Mode)", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã bật Giao diện Ban đêm (Dark Mode)")
             } else {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-                Toast.makeText(this, "Đã bật Giao diện Ban ngày (Light Mode)", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã bật Giao diện Ban ngày (Light Mode)")
             }
         }
 
@@ -300,7 +296,7 @@ class MenuActivity : AppCompatActivity() {
 
         menuItemLogout.setOnClickListener {
             session.logout()
-            Toast.makeText(this, "Đã đăng xuất khỏi tài khoản", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã đăng xuất khỏi tài khoản")
             val intent = Intent(this, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
@@ -308,7 +304,7 @@ class MenuActivity : AppCompatActivity() {
         }
 
         tvMenuProjectLink.setOnClickListener {
-            Toast.makeText(this, "Cassavas Lexicon - Offline SQLite Edition", Toast.LENGTH_SHORT).show()
+            showAppNotice("Cassavas Lexicon - Offline SQLite Edition")
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

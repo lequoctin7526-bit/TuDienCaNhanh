@@ -18,7 +18,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -56,11 +56,7 @@ class CameraScannerActivity : AppCompatActivity() {
         } else {
             session.cameraEnabled = false
             updateCameraStatusUi()
-            Toast.makeText(
-                this,
-                "Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.",
-                Toast.LENGTH_LONG
-            ).show()
+            showAppNotice("Bạn chưa cấp quyền Camera. Camera vẫn giữ trạng thái TẮT.", longDuration = true)
         }
     }
 
@@ -98,7 +94,7 @@ class CameraScannerActivity : AppCompatActivity() {
                 session.cameraEnabled = false
                 closeCamera()
                 updateCameraStatusUi()
-                Toast.makeText(this, "Đã tắt Camera", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã tắt Camera")
             } else {
                 ensureCameraReady(forcePrompt = true)
             }
@@ -265,7 +261,7 @@ class CameraScannerActivity : AppCompatActivity() {
     private fun openLookupWithWord(rawWord: String) {
         val query = rawWord.trim()
         if (query.isEmpty()) {
-            Toast.makeText(this, "Vui lòng chọn hoặc nhập từ để tra cứu", Toast.LENGTH_SHORT).show()
+            showAppNotice("Vui lòng chọn hoặc nhập từ để tra cứu")
             return
         }
         startActivity(

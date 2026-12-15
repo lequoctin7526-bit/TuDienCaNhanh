@@ -7,7 +7,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -136,7 +136,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         if (existingUser.isBlocked) {
-            Toast.makeText(this, "Tài khoản này đã bị Quản trị viên khóa!", Toast.LENGTH_LONG).show()
+            showAppNotice("Tài khoản này đã bị Quản trị viên khóa!", longDuration = true)
             return
         }
 
@@ -155,11 +155,11 @@ class LoginActivity : AppCompatActivity() {
         )
 
         if (effectiveRole == "ADMIN") {
-            Toast.makeText(this, "Đăng nhập thành công với quyền Quản trị viên (Offline) 🛡️", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đăng nhập thành công với quyền Quản trị viên (Offline) 🛡️")
             startActivity(Intent(this, AdminCmsActivity::class.java))
             finish()
         } else {
-            Toast.makeText(this, getString(R.string.msg_login_success), Toast.LENGTH_SHORT).show()
+            showAppNotice(getString(R.string.msg_login_success))
             startActivity(Intent(this, HomeActivity::class.java))
             finish()
         }
@@ -195,13 +195,13 @@ class LoginActivity : AppCompatActivity() {
                 val targetEmail = etResetEmail.text.toString().trim()
                 val newPass = etNewPass.text.toString().trim()
                 if (targetEmail.isEmpty() || newPass.length < 6) {
-                    Toast.makeText(this, "Nhập email hợp lệ và mật khẩu >= 6 ký tự", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Nhập email hợp lệ và mật khẩu >= 6 ký tự")
                 } else if (db.resetPasswordOffline(targetEmail, newPass)) {
                     etEmail.setText(targetEmail)
                     etPassword.setText(newPass)
-                    Toast.makeText(this, "Đã cập nhật mật khẩu Offline thành công!", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã cập nhật mật khẩu Offline thành công!")
                 } else {
-                    Toast.makeText(this, "Không tìm thấy email trong dữ liệu Offline", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Không tìm thấy email trong dữ liệu Offline")
                 }
             }
             .setNegativeButton("Hủy", null)

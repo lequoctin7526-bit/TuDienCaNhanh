@@ -12,7 +12,7 @@ import android.view.animation.CycleInterpolator
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
@@ -192,7 +192,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         tabModeQuiz.setOnClickListener {
-            Toast.makeText(this, "Đang trong chế độ Quiz Nhanh (Offline)", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đang trong chế độ Quiz Nhanh (Offline)")
         }
 
         tvQuestionWord.setOnClickListener { speakCurrentWord() }
@@ -230,7 +230,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         navSRS.setOnClickListener {
-            Toast.makeText(this, "Bạn đang trong phòng Ôn tập SRS (Quiz Nhanh)", Toast.LENGTH_SHORT).show()
+            showAppNotice("Bạn đang trong phòng Ôn tập SRS (Quiz Nhanh)")
         }
 
         navStats.setOnClickListener {
@@ -313,7 +313,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             db.addUserProgress(session.currentUserEmail, xpDelta = 10, reviewedDelta = 1)
             updateScoreDisplay(animated = true)
 
-            Toast.makeText(this, "Chính xác! +10 XP 🎉", Toast.LENGTH_SHORT).show()
+            showAppNotice("Chính xác! +10 XP 🎉")
 
             handler.postDelayed({
                 if (!isFinishing && !isDestroyed) {
@@ -336,7 +336,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             db.addUserProgress(session.currentUserEmail, xpDelta = 0, reviewedDelta = 1)
 
-            Toast.makeText(this, "Chưa chính xác! Hãy ghi nhớ đáp án đúng nhé", Toast.LENGTH_SHORT).show()
+            showAppNotice("Chưa chính xác! Hãy ghi nhớ đáp án đúng nhé")
 
             handler.postDelayed({
                 if (!isFinishing && !isDestroyed) {
