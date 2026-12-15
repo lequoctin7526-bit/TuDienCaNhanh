@@ -10,13 +10,14 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +29,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.CameraPermissionHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.OfflineSession
 import com.example.eduprofile.data.ProfileMediaHelper
 import com.example.eduprofile.reminder.ReminderHelper
@@ -106,9 +108,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             )
             if (savedPath != null) {
                 saveProfileMedia(newAvatarPath = savedPath)
-                Toast.makeText(this, "Đã cập nhật ảnh đại diện Offline!", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã cập nhật ảnh đại diện Offline!")
             } else {
-                Toast.makeText(this, "Không thể đọc ảnh đã chọn", Toast.LENGTH_SHORT).show()
+                showAppNotice("Không thể đọc ảnh đã chọn")
             }
         }
     }
@@ -122,9 +124,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             )
             if (savedPath != null) {
                 saveProfileMedia(newCoverPath = savedPath)
-                Toast.makeText(this, "Đã cập nhật ảnh nền hồ sơ Offline!", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã cập nhật ảnh nền hồ sơ Offline!")
             } else {
-                Toast.makeText(this, "Không thể đọc ảnh nền đã chọn", Toast.LENGTH_SHORT).show()
+                showAppNotice("Không thể đọc ảnh nền đã chọn")
             }
         }
     }
@@ -137,15 +139,11 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ReminderHelper.scheduleDailyReminder(this, session.reminderHour, session.reminderMinute)
             ReminderHelper.showReminderNotification(this)
             bindOfflineProfile()
-            Toast.makeText(
-                this,
-                "Đã cấp quyền thông báo & đặt nhắc nhở lúc ${formatTime(session.reminderHour, session.reminderMinute)}",
-                Toast.LENGTH_SHORT
-            ).show()
+            showAppNotice("Đã cấp quyền thông báo & đặt nhắc nhở lúc ${formatTime(session.reminderHour, session.reminderMinute)}")
         } else {
             session.reminderEnabled = false
             bindOfflineProfile()
-            Toast.makeText(this, "Chưa cấp quyền thông báo trên thiết bị", Toast.LENGTH_SHORT).show()
+            showAppNotice("Chưa cấp quyền thông báo trên thiết bị")
         }
     }
 
@@ -155,11 +153,11 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (granted) {
             session.cameraEnabled = true
             bindOfflineProfile()
-            Toast.makeText(this, "Đã cấp quyền & bật Camera quét từ!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đã cấp quyền & bật Camera quét từ!")
         } else {
             session.cameraEnabled = false
             bindOfflineProfile()
-            Toast.makeText(this, "Quyền Camera bị từ chối. Camera vẫn TẮT.", Toast.LENGTH_SHORT).show()
+            showAppNotice("Quyền Camera bị từ chối. Camera vẫn TẮT.")
         }
     }
 
@@ -175,6 +173,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         setupWindowInsets()
         bindOfflineProfile()
         setEvent()
+        ((scrollContainer as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.let {
+            MotionHelper.staggerChildren(it)
+        }
 
         tts = TextToSpeech(this, this)
     }
@@ -295,7 +296,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (session.currentRole == "ADMIN") {
                 startActivity(Intent(this, AdminCmsActivity::class.java))
             } else {
-                Toast.makeText(this, "Đăng nhập tài khoản Admin để mở Admin CMS", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đăng nhập tài khoản Admin để mở Admin CMS")
             }
         }
 
@@ -319,11 +320,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     ReminderHelper.scheduleDailyReminder(this, session.reminderHour, session.reminderMinute)
                     ReminderHelper.showReminderNotification(this)
                     bindOfflineProfile()
-                    Toast.makeText(
-                        this,
-                        "⏰ Đã bật nhắc nhở lúc ${formatTime(session.reminderHour, session.reminderMinute)} & gửi thử thông báo!",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    showAppNotice("⏰ Đã bật nhắc nhở lúc ${formatTime(session.reminderHour, session.reminderMinute)} & gửi thử thông báo!")
                 } else {
                     requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -331,7 +328,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 session.reminderEnabled = false
                 ReminderHelper.cancelDailyReminder(this)
                 bindOfflineProfile()
-                Toast.makeText(this, "Đã tắt thông báo nhắc ôn tập", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã tắt thông báo nhắc ôn tập")
             }
         }
 
@@ -345,7 +342,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (CameraPermissionHelper.hasCameraPermission(this)) {
                     session.cameraEnabled = true
                     bindOfflineProfile()
-                    Toast.makeText(this, "Đã bật quyền Camera quét từ Offline", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã bật quyền Camera quét từ Offline")
                 } else {
                     isBindingUi = true
                     switchCameraAccess.isChecked = false
@@ -355,7 +352,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             } else {
                 session.cameraEnabled = false
                 bindOfflineProfile()
-                Toast.makeText(this, "Đã tắt Camera (trạng thái mặc định)", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã tắt Camera (trạng thái mặc định)")
             }
         }
 
@@ -372,34 +369,31 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            startActivity(intent)
-            finish()
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            MotionHelper.navigateTab(this, intent, 5, 0)
         }
 
         navLookup.setOnClickListener {
-            startActivity(Intent(this, LookupActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, LookupActivity::class.java), 5, 1)
         }
 
         navNotebook.setOnClickListener {
-            startActivity(Intent(this, NotebookActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, NotebookActivity::class.java), 5, 2)
         }
 
         navSRS.setOnClickListener {
-            startActivity(Intent(this, FlashcardActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, FlashcardActivity::class.java), 5, 3)
         }
 
         navStats.setOnClickListener {
-            startActivity(Intent(this, StatsActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, StatsActivity::class.java), 5, 4)
         }
 
         navAccount.setOnClickListener {
-            Toast.makeText(this, "Bạn đang ở màn hình Tài khoản & Cài đặt", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Bạn đang ở màn hình Tài khoản & Cài đặt")
         }
     }
 
@@ -427,11 +421,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val phrase = if (isUS) "Default voice set to American English" else "Default voice set to British English"
             tts?.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "TTS_VOICE")
         }
-        Toast.makeText(
-            this,
-            if (isUS) "Đã chọn giọng đọc chuẩn Mỹ (US)" else "Đã chọn giọng đọc chuẩn Anh (UK)",
-            Toast.LENGTH_SHORT
-        ).show()
+        showAppNotice(if (isUS) "Đã chọn giọng đọc chuẩn Mỹ (US)" else "Đã chọn giọng đọc chuẩn Anh (UK)")
     }
 
     private fun saveProfileMedia(
@@ -478,7 +468,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             user?.avatarPath?.let { ProfileMediaHelper.deleteMediaFile(it) }
             saveProfileMedia(newAvatarPath = "")
         }
-        Toast.makeText(this, "Đã xóa và đưa về mặc định hệ thống!", Toast.LENGTH_SHORT).show()
+        showAppNotice("Đã xóa và đưa về mặc định hệ thống!")
     }
 
     private fun showEditProfileDialog() {
@@ -531,18 +521,18 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setView(container)
             .setPositiveButton("Lưu tên & hồ sơ") { _, _ ->
                 if (!canEditName) {
-                    Toast.makeText(this, "Tên chưa đủ 7 ngày để chỉnh sửa lại!", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Tên chưa đủ 7 ngày để chỉnh sửa lại!")
                     return@setPositiveButton
                 }
                 val newName = etName.text.toString().trim()
                 when {
                     newName.isEmpty() -> {
-                        Toast.makeText(this, "Tên hiển thị không được để trống!", Toast.LENGTH_SHORT).show()
+                        showAppNotice("Tên hiển thị không được để trống!")
                     }
                     newName != currentName -> {
                         saveProfileMedia(newName = newName)
                         session.setLastNameEditTime(session.currentUserEmail, System.currentTimeMillis())
-                        Toast.makeText(this, "Đã cập nhật tên thành công!", Toast.LENGTH_SHORT).show()
+                        showAppNotice("Đã cập nhật tên thành công!")
                     }
                 }
             }
@@ -568,11 +558,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 session.reminderEnabled = true
                                 ReminderHelper.scheduleDailyReminder(this, hour, minute)
                                 bindOfflineProfile()
-                                Toast.makeText(
-                                    this,
-                                    "Đã hẹn nhắc học mỗi ngày lúc ${formatTime(hour, minute)}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                showAppNotice("Đã hẹn nhắc học mỗi ngày lúc ${formatTime(hour, minute)}")
                             } else {
                                 requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
@@ -584,7 +570,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 } else {
                     if (ReminderHelper.hasNotificationPermission(this)) {
                         ReminderHelper.showReminderNotification(this)
-                        Toast.makeText(this, "Đã gửi thông báo nhắc nhở lên thanh trạng thái!", Toast.LENGTH_SHORT).show()
+                        showAppNotice("Đã gửi thông báo nhắc nhở lên thanh trạng thái!")
                     } else {
                         requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
@@ -608,11 +594,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 } else {
                     db.exportWordsToJson(exportDir)
                 }
-                Toast.makeText(
-                    this,
-                    "📁 Đã xuất $count từ ra file:\n${file.absolutePath}",
-                    Toast.LENGTH_LONG
-                ).show()
+                showAppNotice("📁 Đã xuất $count từ ra file:\n${file.absolutePath}", longDuration = true)
             }
             .setNegativeButton("Hủy", null)
             .show()
@@ -620,7 +602,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun showChangePasswordDialog() {
         if (session.currentRole == "GUEST") {
-            Toast.makeText(this, "Chế độ Khách không có mật khẩu. Vui lòng đăng ký tài khoản!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Chế độ Khách không có mật khẩu. Vui lòng đăng ký tài khoản!")
             return
         }
 
@@ -656,15 +638,15 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val newP = etNewPass.text.toString().trim()
             val confirmP = etConfirmPass.text.toString().trim()
             if (oldP.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập mật khẩu hiện tại", Toast.LENGTH_SHORT).show()
+                showAppNotice("Vui lòng nhập mật khẩu hiện tại")
             } else if (newP.length < 6) {
-                Toast.makeText(this, "Mật khẩu mới phải có tối thiểu 6 ký tự", Toast.LENGTH_SHORT).show()
+                showAppNotice("Mật khẩu mới phải có tối thiểu 6 ký tự")
             } else if (newP != confirmP) {
-                Toast.makeText(this, "Mật khẩu xác nhận không khớp", Toast.LENGTH_SHORT).show()
+                showAppNotice("Mật khẩu xác nhận không khớp")
             } else if (db.updateUserPassword(session.currentUserEmail, oldP, newP)) {
-                Toast.makeText(this, "🔒 Đã cập nhật mật khẩu trong SQLite thành công!", Toast.LENGTH_SHORT).show()
+                showAppNotice("🔒 Đã cập nhật mật khẩu trong SQLite thành công!")
             } else {
-                Toast.makeText(this, "Mật khẩu hiện tại không đúng!", Toast.LENGTH_SHORT).show()
+                showAppNotice("Mật khẩu hiện tại không đúng!")
             }
         }
         builder.setNegativeButton("Hủy", null)
@@ -677,7 +659,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setMessage("Bạn có chắc chắn muốn đăng xuất khỏi tài khoản trên thiết bị này?")
             .setPositiveButton("Đăng xuất") { _, _ ->
                 session.logout()
-                Toast.makeText(this, "Đã đăng xuất thành công!", Toast.LENGTH_SHORT).show()
+                showAppNotice("Đã đăng xuất thành công!")
                 val intent = Intent(this, LoginActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 startActivity(intent)

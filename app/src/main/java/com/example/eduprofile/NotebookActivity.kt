@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -17,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
+import com.example.eduprofile.data.MotionHelper
 
 class NotebookActivity : AppCompatActivity() {
 
@@ -148,34 +149,31 @@ class NotebookActivity : AppCompatActivity() {
         }
 
         navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            startActivity(intent)
-            finish()
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            MotionHelper.navigateTab(this, intent, 2, 0)
         }
 
         navLookup.setOnClickListener {
-            startActivity(Intent(this, LookupActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, LookupActivity::class.java), 2, 1)
         }
 
         navNotebook.setOnClickListener {
-            Toast.makeText(this, "Đang ở Sổ tay Offline", Toast.LENGTH_SHORT).show()
+            MotionHelper.playTabTapPulse(it)
+            showAppNotice("Đang ở Sổ tay Offline")
         }
 
         navSRS.setOnClickListener {
-            startActivity(Intent(this, FlashcardActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, FlashcardActivity::class.java), 2, 3)
         }
 
         navStats.setOnClickListener {
-            startActivity(Intent(this, StatsActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, StatsActivity::class.java), 2, 4)
         }
 
         navAccount.setOnClickListener {
-            startActivity(Intent(this, ProfileActivity::class.java))
-            finish()
+            MotionHelper.navigateTab(this, Intent(this, ProfileActivity::class.java), 2, 5)
         }
     }
 
@@ -210,7 +208,7 @@ class NotebookActivity : AppCompatActivity() {
         if (selectedTopic == topicKey) {
             selectedTopic = null
             topicCards.forEach { it.setBackgroundResource(R.drawable.bg_topic_card) }
-            Toast.makeText(this, "Hiển thị tất cả chủ đề", Toast.LENGTH_SHORT).show()
+            showAppNotice("Hiển thị tất cả chủ đề")
         } else {
             selectedTopic = topicKey
             topicCards.forEach {
@@ -224,7 +222,7 @@ class NotebookActivity : AppCompatActivity() {
                 "IELTS" -> "IELTS Reading & Academic"
                 else -> "Idioms & Phrasal Verbs"
             }
-            Toast.makeText(this, "Bộ sưu tập: $label", Toast.LENGTH_SHORT).show()
+            showAppNotice("Bộ sưu tập: $label")
         }
         renderFilteredWords()
     }

@@ -8,7 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -300,7 +300,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (isBookmarked) R.drawable.ic_bookmark_gold else R.drawable.ic_bookmark
             )
             val msg = if (isBookmarked) "Đã lưu từ vào SQLite yêu thích ⭐" else "Đã bỏ lưu khỏi danh sách yêu thích"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            showAppNotice(msg)
         }
 
         btnFolderSelect.setOnClickListener {
@@ -315,7 +315,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .setItems(folders) { _, which ->
                     db.updateWordTopic(currentWord.id, folders[which])
                     tvFolderName.text = folders[which]
-                    Toast.makeText(this, "Đã chuyển từ vào: ${folders[which]}", Toast.LENGTH_SHORT).show()
+                    showAppNotice("Đã chuyển từ vào: ${folders[which]}")
                 }
                 .show()
         }
@@ -390,7 +390,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun playWordAudio(locale: Locale) {
         if (!isTtsReady || tts == null) {
-            Toast.makeText(this, "Đang phát âm Offline: ${currentWord.word}", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đang phát âm Offline: ${currentWord.word}")
             return
         }
         tts?.language = locale
@@ -399,7 +399,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun playText(text: String) {
         if (!isTtsReady || tts == null) {
-            Toast.makeText(this, "Đang đọc câu: $text", Toast.LENGTH_SHORT).show()
+            showAppNotice("Đang đọc câu: $text")
             return
         }
         tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US

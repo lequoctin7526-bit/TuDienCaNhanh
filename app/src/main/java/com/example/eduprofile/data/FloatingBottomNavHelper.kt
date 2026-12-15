@@ -3,6 +3,7 @@ package com.example.eduprofile.data
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.core.graphics.Insets
 import com.example.eduprofile.R
 
@@ -31,6 +32,20 @@ object FloatingBottomNavHelper {
         bottomNavContainer.outlineAmbientShadowColor = Color.parseColor("#384F46E5")
         bottomNavContainer.outlineSpotShadowColor = Color.parseColor("#4D4F46E5")
         bottomNavContainer.setPadding(padH, padV, padH, padV)
+
+        if (bottomNavContainer is ViewGroup) {
+            val shouldAnimateActive = bottomNavContainer.tag != TAG_NAV_ANIMATED
+            if (shouldAnimateActive) {
+                bottomNavContainer.tag = TAG_NAV_ANIMATED
+            }
+            for (i in 0 until bottomNavContainer.childCount) {
+                val tab = bottomNavContainer.getChildAt(i)
+                MotionHelper.attachSpringPress(tab, pressedScale = 0.88f)
+                if (shouldAnimateActive && (tab as? ViewGroup)?.getChildAt(0) is FrameLayout) {
+                    tab.post { MotionHelper.animateActiveTabIcon(tab) }
+                }
+            }
+        }
 
         (bottomNavContainer.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
             if (lp.leftMargin != marginH || lp.rightMargin != marginH || lp.bottomMargin != marginBottom) {
@@ -63,4 +78,6 @@ object FloatingBottomNavHelper {
             }
         }
     }
+
+    private const val TAG_NAV_ANIMATED = "FLOATING_NAV_ANIMATED"
 }

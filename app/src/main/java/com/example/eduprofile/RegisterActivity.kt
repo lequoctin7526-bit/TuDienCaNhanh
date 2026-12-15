@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
+import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -151,7 +151,7 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         if (!isTermsAgreed) {
-            Toast.makeText(this, getString(R.string.err_terms_not_accepted), Toast.LENGTH_SHORT).show()
+            showAppNotice(getString(R.string.err_terms_not_accepted))
             isValid = false
         }
 
@@ -181,7 +181,7 @@ class RegisterActivity : AppCompatActivity() {
             dailyGoal = dailyGoal
         )
         if (!created) {
-            Toast.makeText(this, "Không thể tạo tài khoản cục bộ, vui lòng thử lại!", Toast.LENGTH_SHORT).show()
+            showAppNotice("Không thể tạo tài khoản cục bộ, vui lòng thử lại!")
             return
         }
 
@@ -192,11 +192,7 @@ class RegisterActivity : AppCompatActivity() {
             remember = true
         )
 
-        Toast.makeText(
-            this,
-            "${getString(R.string.msg_register_success)}\nTrình độ: $selectedLevel - Mục tiêu: $selectedGoalText",
-            Toast.LENGTH_SHORT
-        ).show()
+        showAppNotice("${getString(R.string.msg_register_success)}\nTrình độ: $selectedLevel - Mục tiêu: $selectedGoalText")
 
         val intent = Intent(this, HomeActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
