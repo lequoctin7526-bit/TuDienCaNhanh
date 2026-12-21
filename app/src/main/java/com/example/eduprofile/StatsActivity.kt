@@ -81,6 +81,13 @@ class StatsActivity : AppCompatActivity() {
     private lateinit var barFri: View
     private lateinit var barSat: View
     private lateinit var barSun: View
+    private lateinit var tvValMon: TextView
+    private lateinit var tvValTue: TextView
+    private lateinit var tvValWed: TextView
+    private lateinit var tvValThu: TextView
+    private lateinit var tvValFri: TextView
+    private lateinit var tvValSat: TextView
+    private lateinit var tvValSun: TextView
 
     // Weekly Word Summary Card
     private lateinit var boxWeekAdded: LinearLayout
@@ -132,14 +139,15 @@ class StatsActivity : AppCompatActivity() {
     private var weekStartMs = 0L
     private var cachedWords: List<AppDatabaseHelper.WordRecord> = emptyList()
 
+    private val dayNames = listOf("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
     private val weeklyCounts = mutableListOf(
-        Pair("Thứ 2", 15),
-        Pair("Thứ 3", 22),
-        Pair("Thứ 4", 12),
-        Pair("Thứ 5", 25),
-        Pair("Thứ 6", 18),
-        Pair("Thứ 7", 20),
-        Pair("Chủ nhật (Hôm nay)", 14)
+        Pair("Thứ 2", 0),
+        Pair("Thứ 3", 0),
+        Pair("Thứ 4", 0),
+        Pair("Thứ 5", 0),
+        Pair("Thứ 6", 0),
+        Pair("Thứ 7", 0),
+        Pair("Chủ nhật", 0)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -203,6 +211,13 @@ class StatsActivity : AppCompatActivity() {
         barFri = findViewById(R.id.barFri)
         barSat = findViewById(R.id.barSat)
         barSun = findViewById(R.id.barSun)
+        tvValMon = findViewById(R.id.tvValMon)
+        tvValTue = findViewById(R.id.tvValTue)
+        tvValWed = findViewById(R.id.tvValWed)
+        tvValThu = findViewById(R.id.tvValThu)
+        tvValFri = findViewById(R.id.tvValFri)
+        tvValSat = findViewById(R.id.tvValSat)
+        tvValSun = findViewById(R.id.tvValSun)
 
         boxWeekAdded = findViewById(R.id.boxWeekAdded)
         boxWeekMastered = findViewById(R.id.boxWeekMastered)
@@ -272,8 +287,16 @@ class StatsActivity : AppCompatActivity() {
             streakRecord = user.streakRecord
             todayReviewed = user.todayReviewed
             todayTarget = user.dailyGoal
-            weeklyCounts[6] = Pair("Chủ nhật (Hôm nay)", todayReviewed)
         }
+
+        val todayIndex = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val dailyCounts = db.getWeeklyDailyReviewCounts(weekStartMs)
+        dailyCounts[todayIndex] = maxOf(dailyCounts[todayIndex], todayReviewed)
+        for (i in 0..6) {
+            val label = if (i == todayIndex) "${dayNames[i]} (Hôm nay)" else dayNames[i]
+            weeklyCounts[i] = Pair(label, dailyCounts[i])
+        }
+        updateWeeklyChartBars(dailyCounts, todayIndex)
 
         val (n, l, m) = db.getMemoryCounts()
         countNew = n
@@ -326,6 +349,35 @@ class StatsActivity : AppCompatActivity() {
         applyWordFilter(currentWordFilter)
     }
 
+    private fun updateWeeklyChartBars(dailyCounts: IntArray, todayIndex: Int) {
+        val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
+        val valTvs = listOf(tvValMon, tvValTue, tvValWed, tvValThu, tvValFri, tvValSat, tvValSun)
+        val maxCount = (dailyCounts.maxOrNull() ?: 0).coerceAtLeast(1)
+        val d = resources.displayMetrics.density
+        val maxHeightPx = (105f * d).toInt()
+        val minHeightPx = (6f * d).toInt()
+
+        for (i in 0..6) {
+            val count = dailyCounts[i]
+            valTvs[i].text = count.toString()
+            valTvs[i].setTextColor(Color.parseColor(if (i == todayIndex) "#6339E9" else "#64748B"))
+
+            val bar = bars[i]
+            bar.setBackgroundResource(
+                if (i == todayIndex) R.drawable.bg_chart_bar_active else R.drawable.bg_chart_bar_normal
+            )
+            val targetHeight = if (count == 0) {
+                minHeightPx
+            } else {
+                ((count.toFloat() / maxCount) * maxHeightPx).toInt().coerceAtLeast(minHeightPx)
+            }
+            (bar.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                lp.height = targetHeight
+                bar.layoutParams = lp
+            }
+        }
+    }
+
     private fun updateStackedMemoryBar(newCount: Int, learningCount: Int, masteredCount: Int) {
         val total = (newCount + learningCount + masteredCount).coerceAtLeast(1)
         (barSegmentNew.parent as? LinearLayout)?.weightSum = total.toFloat()
@@ -356,6 +408,12 @@ class StatsActivity : AppCompatActivity() {
 
         val filtered = when (filter) {
             "WEEK_ADDED" -> cachedWords.filter { it.createdAt >= weekStartMs }
+            "WEEK_MASTERED" -> cachedWords.filter {
+                it.status == "MASTERED" && (it.reviewedAt >= weekStartMs || (it.reviewedAt == 0L && it.createdAt >= weekStartMs))
+            }
+            "WEEK_NOT_MASTERED" -> cachedWords.filter {
+                it.status != "MASTERED" && (it.reviewedAt >= weekStartMs || it.createdAt >= weekStartMs)
+            }
             "MASTERED" -> cachedWords.filter { it.status == "MASTERED" }
             "NOT_MASTERED" -> cachedWords.filter { it.status != "MASTERED" }
             else -> cachedWords
@@ -481,8 +539,8 @@ class StatsActivity : AppCompatActivity() {
         }
 
         boxWeekAdded.setOnClickListener { applyWordFilter("WEEK_ADDED") }
-        boxWeekMastered.setOnClickListener { applyWordFilter("MASTERED") }
-        boxWeekNotMastered.setOnClickListener { applyWordFilter("NOT_MASTERED") }
+        boxWeekMastered.setOnClickListener { applyWordFilter("WEEK_MASTERED") }
+        boxWeekNotMastered.setOnClickListener { applyWordFilter("WEEK_NOT_MASTERED") }
 
         chipWordAll.setOnClickListener { applyWordFilter("ALL") }
         chipWordWeekAdded.setOnClickListener { applyWordFilter("WEEK_ADDED") }

@@ -59,6 +59,12 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var etExample: TextInputEditText
     private lateinit var tilMnemonic: TextInputLayout
     private lateinit var etMnemonic: TextInputEditText
+    private lateinit var tilSynonyms: TextInputLayout
+    private lateinit var etSynonyms: TextInputEditText
+    private lateinit var tilAntonyms: TextInputLayout
+    private lateinit var etAntonyms: TextInputEditText
+    private lateinit var tilCollocations: TextInputLayout
+    private lateinit var etCollocations: TextInputEditText
 
     // Topic Cards
     private lateinit var cardTopicIT: LinearLayout
@@ -121,6 +127,12 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         etExample = findViewById(R.id.etExample)
         tilMnemonic = findViewById(R.id.tilMnemonic)
         etMnemonic = findViewById(R.id.etMnemonic)
+        tilSynonyms = findViewById(R.id.tilSynonyms)
+        etSynonyms = findViewById(R.id.etSynonyms)
+        tilAntonyms = findViewById(R.id.tilAntonyms)
+        etAntonyms = findViewById(R.id.etAntonyms)
+        tilCollocations = findViewById(R.id.tilCollocations)
+        etCollocations = findViewById(R.id.etCollocations)
 
         cardTopicIT = findViewById(R.id.cardTopicIT)
         cardTopicComm = findViewById(R.id.cardTopicComm)
@@ -246,6 +258,14 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val phonetic = etPhonetic.text?.toString()?.trim().orEmpty()
         val example = etExample.text?.toString()?.trim().orEmpty()
         val mnemonic = etMnemonic.text?.toString()?.trim().orEmpty()
+        val synonyms = etSynonyms.text?.toString()?.trim().orEmpty()
+        val antonyms = etAntonyms.text?.toString()?.trim().orEmpty()
+        val collocations = etCollocations.text?.toString()
+            ?.split("|", ",", "\n")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.joinToString("|")
+            .orEmpty()
 
         tilWord.error = null
         tilMeaning.error = null
@@ -264,6 +284,15 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
+        val existingWord = db.getWordByName(word)
+        if (existingWord != null) {
+            val dupMsg = getString(R.string.err_word_duplicate, existingWord.word)
+            tilWord.error = dupMsg
+            etWord.requestFocus()
+            showAppNotice(dupMsg)
+            return
+        }
+
         val cefrShort = selectedLevel.substringBefore(" ").ifEmpty { selectedLevel }
 
         val rowId = db.addWord(
@@ -276,7 +305,10 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             exampleEn = example,
             mnemonic = mnemonic,
             contributedToSystem = false,
-            contributorEmail = session.currentUserEmail
+            contributorEmail = session.currentUserEmail,
+            synonyms = synonyms,
+            antonyms = antonyms,
+            collocations = collocations
         )
 
         if (rowId == -1L) {

@@ -743,8 +743,12 @@ class AppDatabaseHelper private constructor(context: Context) :
         exampleEn: String,
         mnemonic: String,
         contributedToSystem: Boolean,
-        contributorEmail: String
+        contributorEmail: String,
+        synonyms: String = "",
+        antonyms: String = "",
+        collocations: String = ""
     ): Long {
+        if (getWordByName(word) != null) return -1L
         val cv = ContentValues().apply {
             put("word", word.trim())
             put("phonetic", phonetic.trim())
@@ -757,9 +761,9 @@ class AppDatabaseHelper private constructor(context: Context) :
             put("example2_en", "")
             put("example2_vi", "")
             put("mnemonic", mnemonic.trim())
-            put("synonyms", "")
-            put("antonyms", "")
-            put("collocations", "")
+            put("synonyms", synonyms.trim())
+            put("antonyms", antonyms.trim())
+            put("collocations", collocations.trim())
             put("grammar_note", "Từ vựng cá nhân lưu offline trên thiết bị.")
             put("language_pack", "EN")
             put("status", "NEW")
@@ -916,6 +920,24 @@ class AppDatabaseHelper private constructor(context: Context) :
             cefrBreakdown = cefrMap,
             posBreakdown = posMap
         )
+    }
+
+    fun getWeeklyDailyReviewCounts(weekStartMs: Long): IntArray {
+        val counts = IntArray(7)
+        val dayMs = 86_400_000L
+        readableDatabase.rawQuery(
+            "SELECT reviewed_at FROM words WHERE is_in_notebook = 1 AND reviewed_at >= ?",
+            arrayOf(weekStartMs.toString())
+        ).use { c ->
+            while (c.moveToNext()) {
+                val reviewedAt = c.getLong(0)
+                val dayIndex = ((reviewedAt - weekStartMs) / dayMs).toInt()
+                if (dayIndex in 0..6) {
+                    counts[dayIndex]++
+                }
+            }
+        }
+        return counts
     }
 
     private fun readWord(c: android.database.Cursor): WordRecord {
