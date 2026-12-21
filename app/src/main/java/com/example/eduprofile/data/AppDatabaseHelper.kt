@@ -200,6 +200,14 @@ class AppDatabaseHelper private constructor(context: Context) :
             ensureDefaultUserAccount(db)
             return
         }
+        recreateAllTables(db)
+    }
+
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        recreateAllTables(db)
+    }
+
+    private fun recreateAllTables(db: SQLiteDatabase) {
         db.execSQL("DROP TABLE IF EXISTS users")
         db.execSQL("DROP TABLE IF EXISTS words")
         db.execSQL("DROP TABLE IF EXISTS search_history")
