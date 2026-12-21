@@ -103,15 +103,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val savedPath = ProfileMediaHelper.copyPickedImageToOfflineStorage(
-                this, uri, session.currentUserEmail, "avatar", 512
-            )
-            if (savedPath != null) {
-                saveProfileMedia(newAvatarPath = savedPath)
-                showAppNotice("Đã cập nhật ảnh đại diện Offline!")
-            } else {
-                showAppNotice("Không thể đọc ảnh đã chọn")
-            }
+            handlePickedMedia(uri, "avatar", 512)
         }
     }
 
@@ -119,16 +111,34 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val savedPath = ProfileMediaHelper.copyPickedImageToOfflineStorage(
-                this, uri, session.currentUserEmail, "cover", 1280
-            )
-            if (savedPath != null) {
-                saveProfileMedia(newCoverPath = savedPath)
-                showAppNotice("Đã cập nhật ảnh nền hồ sơ Offline!")
-            } else {
-                showAppNotice("Không thể đọc ảnh nền đã chọn")
-            }
+            handlePickedMedia(uri, "cover", 1280)
         }
+    }
+
+    private fun handlePickedMedia(uri: android.net.Uri, kind: String, maxDimensionPx: Int) {
+        val email = session.currentUserEmail
+        Thread {
+            val savedPath = ProfileMediaHelper.copyPickedImageToOfflineStorage(
+                this, uri, email, kind, maxDimensionPx
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (savedPath != null) {
+                    if (kind == "avatar") {
+                        saveProfileMedia(newAvatarPath = savedPath)
+                        showAppNotice("Đã cập nhật ảnh đại diện Offline!")
+                    } else {
+                        saveProfileMedia(newCoverPath = savedPath)
+                        showAppNotice("Đã cập nhật ảnh nền hồ sơ Offline!")
+                    }
+                } else {
+                    showAppNotice(
+                        if (kind == "avatar") "Không thể đọc ảnh đã chọn"
+                        else "Không thể đọc ảnh nền đã chọn"
+                    )
+                }
+            }
+        }.start()
     }
 
     private val requestNotificationPermission = registerForActivityResult(

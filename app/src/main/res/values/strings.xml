@@ -223,12 +223,19 @@
     <string name="hint_add_example">Ví dụ: The ephemeral beauty of cherry blossoms lasts for just a few days.</string>
     <string name="label_add_mnemonic">MẸO GHI NHỚ (MNEMONIC)</string>
     <string name="hint_add_mnemonic">Gợi ý liên tưởng, từ đồng âm hoặc ngữ cảnh thực tế…</string>
+    <string name="label_add_synonyms">TỪ ĐỒNG NGHĨA (KHÔNG BẮT BUỘC)</string>
+    <string name="hint_add_synonyms">Cách nhau bởi dấu phẩy, vd: lucky, fortunate</string>
+    <string name="label_add_antonyms">TỪ TRÁI NGHĨA (KHÔNG BẮT BUỘC)</string>
+    <string name="hint_add_antonyms">Cách nhau bởi dấu phẩy, vd: unlucky, unfortunate</string>
+    <string name="label_add_collocations">CỤM TỪ PHỔ BIẾN (KHÔNG BẮT BUỘC)</string>
+    <string name="hint_add_collocations">Cách nhau bởi dấu phẩy hoặc |, vd: pure serendipity, happy accident</string>
     <string name="sec_collection_srs">BỘ SƯU TẬP &amp; ÔN TẬP SM-2</string>
     <string name="label_add_collection">LƯU VÀO SỔ TAY CHỦ ĐỀ *</string>
     <string name="info_srs_schedule">Thẻ từ sau khi tạo sẽ tự động được đưa vào phiên ôn tập hôm nay với hệ số khởi điểm EF: 2.5 theo thuật toán SuperMemo SM-2.</string>
     <string name="btn_submit_word">Lưu từ vựng vào Sổ tay</string>
     <string name="err_word_empty">Vui lòng nhập từ vựng tiếng Anh</string>
     <string name="err_meaning_empty">Vui lòng nhập định nghĩa tiếng Việt</string>
+    <string name="err_word_duplicate">Từ vựng \"%1$s\" đã tồn tại</string>
     <string name="msg_word_added">Đã thêm từ vựng thành công vào Sổ tay!</string>
 
     <!-- Flashcard 3D Screen (Ôn tập SM-2 Flashcard 3D) -->
