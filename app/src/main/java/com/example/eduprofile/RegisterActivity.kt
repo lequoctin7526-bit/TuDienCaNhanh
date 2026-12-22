@@ -19,10 +19,28 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Màn hình Đăng ký tài khoản (100% Offline):
- * - Tài khoản mới được kiểm tra trùng và lưu vào SQLite ([AppDatabaseHelper], bảng `users` trong `cassavas_offline.db`).
- * - Sau khi tạo xong, phiên đăng nhập được ghi ngay vào SharedPreferences ([OfflineSession]) rồi vào [HomeActivity].
- * - Thứ tự khởi tạo: onCreate -> setControl() -> setupWindowInsets() -> setEvent().
+ * Màn hình Đăng ký tài khoản (100% Offline) — Phần phụ trách của Lê Quốc Tín (`RegisterActivity.kt`).
+ *
+ * 1. Tổng quan & Kiến trúc dữ liệu:
+ * - Thuộc bộ 3 màn hình cửa ngõ của Lê Quốc Tín (cùng [LoginActivity] và [AddWordActivity]).
+ * - Kết nối SQLite cục bộ qua [AppDatabaseHelper.getInstance] (`cassavas_offline.db`, bảng `users`)
+ *   và SharedPreferences qua [OfflineSession].
+ * - Tuân thủ quy ước nhóm: `onCreate()` -> `setControl()` -> `setupWindowInsets()` -> `setEvent()`.
+ *
+ * 2. Chỗ lấy dữ liệu (ĐỌC):
+ * - `db.getUserByEmail(email)` (bảng `users`, gọi trong [handleRegister]): kiểm tra email đã tồn tại hay chưa
+ *   để chống trùng trước khi tạo tài khoản mới.
+ *
+ * 3. Chỗ ghi dữ liệu (GHI):
+ * - `db.registerUser(fullname, email, password, level, dailyGoal)` (bảng `users`, gọi trong [handleRegister]):
+ *   tạo bản ghi tài khoản mới với `role = "USER"`, `is_blocked = 0` và các chỉ số học tập khởi tạo (streak, XP, số từ).
+ * - `session.saveLoginSession(..., remember = true)` (SharedPreferences qua [OfflineSession]):
+ *   đăng nhập ngay sau khi tạo tài khoản để vào thẳng [HomeActivity].
+ *
+ * 4. Ghi chú kỹ thuật:
+ * - Kiểm tra trùng email dựa vào truy vấn `getUserByEmail` kết hợp ràng buộc `UNIQUE` của cột `email` trong bảng `users`.
+ * - Mật khẩu hiện lưu trực tiếp vào cột `password`, chưa băm — cùng hạn chế như [LoginActivity] và là điểm cải tiến (BCrypt/SHA-256 + salt).
+ * - Trình độ mặc định `"Trung cấp (B1 - B2)"` và mục tiêu mặc định `20 từ / ngày` nếu người dùng không đổi chip chọn.
  */
 class RegisterActivity : AppCompatActivity() {
 
@@ -65,7 +83,7 @@ class RegisterActivity : AppCompatActivity() {
         setEvent()
     }
 
-    /** Ánh xạ toàn bộ View từ activity_register.xml. */
+    /** Ánh xạ toàn bộ View từ `activity_register.xml` (chỉ gắn View, không đặt logic xử lý). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         llBack = findViewById(R.id.llBack)
@@ -93,7 +111,11 @@ class RegisterActivity : AppCompatActivity() {
         }
     }
 
-    /** Gán sự kiện quay lại màn Đăng nhập và nút Hoàn tất Đăng ký. */
+    /**
+     * Gán sự kiện tương tác:
+     * - `llBack` và `tvNavLogin`: đóng màn Đăng ký, quay về [LoginActivity].
+     * - `btnRegister`: gọi [handleRegister] để kiểm tra dữ liệu và tạo tài khoản vào SQLite.
+     */
     private fun setEvent() {
         llBack.setOnClickListener {
             finish()
@@ -110,10 +132,12 @@ class RegisterActivity : AppCompatActivity() {
 
     /**
      * Xử lý đăng ký tài khoản vào SQLite:
-     * 1. Kiểm tra họ tên, email không rỗng, mật khẩu >= 8 ký tự, xác nhận mật khẩu khớp và checkbox điều khoản.
-     * 2. Truy vấn `db.getUserByEmail(email)` để tránh trùng email đã có trong bảng `users`.
-     * 3. Lấy trình độ (`cgLevel`) & mục tiêu hàng ngày (`cgDailyGoal`) rồi chèn bản ghi mới bằng `db.registerUser(...)`.
-     * 4. Ghi phiên đăng nhập vào `OfflineSession` và mở `HomeActivity` (xóa back stack).
+     * 1. Kiểm tra họ tên, email không rỗng, mật khẩu >= 8 ký tự, xác nhận mật khẩu phải khớp và bắt buộc tick `cbAgreeTerms`.
+     * 2. ĐỌC bảng `users` qua `db.getUserByEmail(email)` để chống trùng email đã đăng ký trong dữ liệu Offline.
+     * 3. Lấy trình độ từ chip `cgLevel` (mặc định `"Trung cấp (B1 - B2)"`) và mục tiêu ngày từ `cgDailyGoal` (mặc định `20`).
+     * 4. GHI bản ghi tài khoản mới vào bảng `users` qua `db.registerUser(...)` (`role = "USER"`, `is_blocked = 0`).
+     * 5. GHI phiên đăng nhập vào SharedPreferences (`session.saveLoginSession(..., remember = true)`).
+     * 6. Chuyển thẳng sang [HomeActivity] với cờ `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK` để xóa back stack.
      */
     private fun handleRegister() {
         val fullname = etFullname.text?.toString()?.trim().orEmpty()
@@ -160,13 +184,13 @@ class RegisterActivity : AppCompatActivity() {
 
         if (!isValid) return
 
-        // Kiểm tra trùng email trong bảng `users` (SQLite)
+        // ĐỌC bảng `users` qua getUserByEmail: chống trùng email trước khi chèn bản ghi mới (kết hợp UNIQUE trên cột email)
         if (db.getUserByEmail(email) != null) {
             tilEmail.error = "Email này đã được đăng ký trong hệ thống Offline"
             return
         }
 
-        // Đọc trình độ và mục tiêu số từ mỗi ngày từ các Chip đã chọn
+        // Đọc trình độ (mặc định "Trung cấp (B1 - B2)") và mục tiêu số từ mỗi ngày (mặc định 20 từ / ngày) từ các Chip đã chọn
         val selectedLevelId = cgLevel.checkedChipId
         val selectedLevel = if (selectedLevelId != View.NO_ID) {
             findViewById<Chip>(selectedLevelId)?.text?.toString().orEmpty()
@@ -178,7 +202,7 @@ class RegisterActivity : AppCompatActivity() {
         } else "20 từ / ngày"
         val dailyGoal = selectedGoalText.filter { it.isDigit() }.toIntOrNull() ?: 20
 
-        // Ghi tài khoản mới vào SQLite rồi lưu phiên đăng nhập vào SharedPreferences
+        // GHI tài khoản mới vào bảng `users` (SQLite, role USER, is_blocked = 0) rồi GHI phiên đăng nhập ngay với remember = true
         val created = db.registerUser(
             fullname = fullname,
             email = email,
