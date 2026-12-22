@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
@@ -347,7 +348,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      */
     private fun selectDictionaryTab(index: Int, showToast: Boolean) {
         val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#64748B")
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
 
         if (index == 0) {
             tabDictAll.setBackgroundResource(R.drawable.bg_dict_active)

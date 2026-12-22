@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAFAFC">
+    android:background="?android:attr/windowBackground">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -58,7 +58,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/title_lookup_instant"
-                        android:textColor="#0F172A"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="16.5sp"
                         android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
                         android:text="@string/subtitle_lookup_instant"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -116,7 +116,7 @@
                         android:lineSpacingExtra="0dp"
                         android:paddingHorizontal="8dp"
                         android:text="@string/dict_gb_short"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
@@ -129,7 +129,7 @@
                         android:lineSpacingExtra="0dp"
                         android:paddingHorizontal="8dp"
                         android:text="@string/dict_jp_short"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -163,8 +163,8 @@
                     android:hint="@string/hint_search_lookup"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
-                    android:textColor="#1E293B"
-                    android:textColorHint="#94A3B8"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="13.5sp" />
 
                 <!-- Voice Search Button -->
@@ -239,7 +239,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="@string/filter_noun"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -253,7 +253,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="@string/filter_verb"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -267,7 +267,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="@string/filter_adj"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -281,7 +281,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="@string/filter_idiom"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -307,7 +307,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_recent_search"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -340,7 +340,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:text="Serendipity"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -355,7 +355,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:text="Idempotent"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -370,7 +370,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:text="Ephemeral"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -385,7 +385,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="10dp"
                     android:text="Pragmatic"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -407,7 +407,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="12dp"
                     android:text="Ubiquitous"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -422,7 +422,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="12dp"
                     android:text="Resilience"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -440,7 +440,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_inventory_count"
-                    android:textColor="#0F172A"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -486,7 +486,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Serendipity"
-                            android:textColor="#0F172A"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -495,7 +495,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="/ˌser.ənˈdɪp.ə.ti/"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
 
                         <View
@@ -570,7 +570,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
                         android:text="Sự tình cờ may mắn; khả năng phát hiện ra những điều thú vị, có giá trị một cách ngẫ…"
-                        android:textColor="#334155"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13.5sp" />
 
                     <!-- Note Tip -->
@@ -628,7 +628,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/word_resilient"
-                            android:textColor="#0F172A"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -637,7 +637,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/phonetic_resilient"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
 
                         <TextView
@@ -712,7 +712,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/meaning_resilient"
-                        android:textColor="#334155"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13.5sp" />
 
                     <!-- Note Tip -->
@@ -770,7 +770,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/word_idempotent"
-                            android:textColor="#0F172A"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
@@ -779,7 +779,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/phonetic_idempotent"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
 
                         <View
@@ -854,7 +854,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="2dp"
                         android:text="@string/meaning_idempotent"
-                        android:textColor="#334155"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="13.5sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
@@ -867,7 +867,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:elevation="12dp"
         android:gravity="center_vertical"
         android:minHeight="64dp"
@@ -892,14 +892,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_home"
                 android:src="@drawable/ic_compass"
-                app:tint="#94A3B8" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_home"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -959,7 +959,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_notebook"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -985,7 +985,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_srs"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -1011,7 +1011,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_stats"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -1037,7 +1037,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_account"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
     </LinearLayout>

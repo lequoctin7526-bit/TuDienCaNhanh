@@ -5,7 +5,7 @@
     android:id="@+id/mainWordDetail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?android:attr/windowBackground"
     tools:context=".WordDetailActivity">
 
     <!-- Scrollable Main Content -->
@@ -49,14 +49,14 @@
                         android:layout_height="16dp"
                         android:contentDescription="@string/btn_back"
                         android:src="@drawable/ic_arrow_back"
-                        app:tint="#475569" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:text="Quay lại"
-                        android:textColor="#475569"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -90,7 +90,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="IELTS Reading &amp; Academic"
-                        android:textColor="#334155"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -101,7 +101,7 @@
                         android:contentDescription="dropdown"
                         android:src="@drawable/ic_chevron_right"
                         android:rotation="90"
-                        app:tint="#64748B" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <!-- Bookmark Favorite Button -->
@@ -186,7 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="Serendipity"
-                    android:textColor="#0F172A"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="26sp"
                     android:textStyle="bold" />
 
@@ -197,7 +197,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="/ˌser.ənˈdɪp.ə.ti/"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="14sp" />
 
                 <!-- Audio Buttons Row -->
@@ -304,7 +304,7 @@
                     android:gravity="center"
                     android:paddingVertical="8dp"
                     android:text="Đồng/Trái"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -318,7 +318,7 @@
                     android:gravity="center"
                     android:paddingVertical="8dp"
                     android:text="Collocation"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -332,7 +332,7 @@
                     android:gravity="center"
                     android:paddingVertical="8dp"
                     android:text="Ghi chú ✨"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -368,7 +368,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="Sự tình cờ may mắn; khả năng phát hiện ra những điều thú vị, có giá trị một cách ngẫu nhiên."
-                        android:textColor="#1E293B"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -411,7 +411,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Finding this cozy café was pure serendipity."
-                                android:textColor="#0F172A"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -430,7 +430,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Việc tìm thấy quán cà phê ấm cúng này hoàn toàn là một sự tình cờ may mắn."
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -455,7 +455,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Many scientific discoveries are a result of serendipity."
-                                android:textColor="#0F172A"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -474,7 +474,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Nhiều khám phá khoa học là kết quả của sự tình cờ may mắn."
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -646,7 +646,7 @@
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3dp"
                         android:text="Danh từ không đếm được (Uncountable noun). Thường đi kèm với tính từ 'pure' hoặc 'happy'."
-                        android:textColor="#1E293B"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -660,7 +660,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#FAFAFC"
+        android:background="?attr/colorSurface"
         android:baselineAligned="false"
         android:elevation="12dp"
         android:gravity="center_vertical"
@@ -684,14 +684,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="home"
                 android:src="@drawable/ic_compass"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Trang chủ"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -711,14 +711,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="lookup"
                 android:src="@drawable/ic_nav_search"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Tra cứu"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -738,14 +738,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="notebook"
                 android:src="@drawable/ic_nav_notebook"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Sổ tay"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -765,14 +765,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="srs"
                 android:src="@drawable/ic_nav_srs"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Ôn SM-2"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -792,14 +792,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="stats"
                 android:src="@drawable/ic_nav_stats"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Thống kê"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -819,14 +819,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="account"
                 android:src="@drawable/ic_nav_account"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Tài khoản"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
     </LinearLayout>

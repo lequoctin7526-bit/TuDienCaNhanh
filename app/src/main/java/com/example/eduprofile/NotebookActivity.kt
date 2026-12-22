@@ -277,7 +277,7 @@ class NotebookActivity : AppCompatActivity() {
             vocabListContainer.addView(TextView(this).apply {
                 tag = "dynamic_notebook_card"
                 text = "Chưa có từ vựng nào trong bộ lọc này.\nHãy bấm \"+ Thêm từ mới\" để lưu vào SQLite Offline!"
-                setTextColor(Color.parseColor("#6B7280"))
+                setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.text_secondary))
                 textSize = 13f
                 gravity = Gravity.CENTER
                 val pad = dp(24)
@@ -322,7 +322,7 @@ class NotebookActivity : AppCompatActivity() {
 
         headerRow.addView(TextView(this).apply {
             text = item.word
-            setTextColor(Color.parseColor("#1F2937"))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.text_primary))
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
         })
@@ -330,7 +330,7 @@ class NotebookActivity : AppCompatActivity() {
         headerRow.addView(TextView(this).apply {
             text = item.pos
             setBackgroundResource(R.drawable.bg_menu_badge_ocr)
-            setTextColor(Color.parseColor("#6339E9"))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.primary_purple))
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(8), dp(2), dp(8), dp(2))
@@ -344,16 +344,16 @@ class NotebookActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, dp(1), 1f)
         })
 
-        val (statusLabel, statusBg, statusColor) = when (item.status) {
-            "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_badge_mastered, "#16A34A")
-            "NEW" -> Triple("Mới thêm", R.drawable.bg_badge_purple, "#6339E9")
-            else -> Triple("Đang học", R.drawable.bg_badge_learning, "#D97706")
+        val (statusLabel, statusBg, statusColorRes) = when (item.status) {
+            "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_badge_mastered, R.color.admin_green_text)
+            "NEW" -> Triple("Mới thêm", R.drawable.bg_badge_purple, R.color.primary_purple)
+            else -> Triple("Đang học", R.drawable.bg_badge_learning, R.color.admin_yellow_text)
         }
 
         headerRow.addView(TextView(this).apply {
             text = statusLabel
             setBackgroundResource(statusBg)
-            setTextColor(Color.parseColor(statusColor))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, statusColorRes))
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -362,7 +362,7 @@ class NotebookActivity : AppCompatActivity() {
 
         card.addView(TextView(this).apply {
             text = item.meaning
-            setTextColor(Color.parseColor("#4B5563"))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.text_secondary))
             textSize = 13f
             setLineSpacing(dp(2).toFloat(), 1f)
             layoutParams = LinearLayout.LayoutParams(
@@ -381,13 +381,13 @@ class NotebookActivity : AppCompatActivity() {
         }
         footerRow.addView(TextView(this).apply {
             text = item.topic
-            setTextColor(Color.parseColor("#6B7280"))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.text_secondary))
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         footerRow.addView(TextView(this).apply {
             text = "Lặp lại SRS: ${item.intervalDays} ngày"
-            setTextColor(Color.parseColor("#9CA3AF"))
+            setTextColor(ContextCompat.getColor(this@NotebookActivity, R.color.text_secondary))
             textSize = 11f
         })
         card.addView(footerRow)

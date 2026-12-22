@@ -169,7 +169,7 @@
                     android:layout_marginBottom="8dp"
                     android:letterSpacing="0.05"
                     android:text="@string/menu_sec_learning_space"
-                    android:textColor="#9CA3AF"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -241,7 +241,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_notebook"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -284,7 +284,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_spaced_repetition"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -327,7 +327,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_progress_analytics"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -340,7 +340,7 @@
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="4dp"
                     android:layout_marginBottom="12dp"
-                    android:background="#F3F4F6" />
+                    android:background="?attr/colorOutline" />
 
                 <!-- SECTION 2: QUẢN LÝ DỮ LIỆU & CÀI ĐẶT -->
                 <TextView
@@ -350,7 +350,7 @@
                     android:layout_marginBottom="8dp"
                     android:letterSpacing="0.05"
                     android:text="@string/menu_sec_data_settings"
-                    android:textColor="#9CA3AF"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -378,7 +378,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_export_data"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
 
                     <ImageView
@@ -386,7 +386,7 @@
                         android:layout_height="18dp"
                         android:contentDescription="@string/menu_item_export_data"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#9CA3AF" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <!-- Item 6: Nhập bộ từ vựng -->
@@ -414,7 +414,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_import_data"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
 
                     <ImageView
@@ -422,7 +422,7 @@
                         android:layout_height="18dp"
                         android:contentDescription="@string/menu_item_import_data"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#9CA3AF" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <!-- Item 7: Từ điển Ngoại tuyến (Offline) -->
@@ -455,7 +455,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/menu_item_offline_dict"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -464,7 +464,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="@string/menu_sub_offline_dict"
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -507,7 +507,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/menu_item_smart_reminder"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -516,7 +516,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="@string/menu_sub_smart_reminder"
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -560,7 +560,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Camera quét từ (Mặc định tắt)"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -569,7 +569,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="Yêu cầu cấp quyền Camera khi bật"
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -607,7 +607,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="@string/menu_item_dark_mode"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -617,7 +617,7 @@
                         android:layout_height="wrap_content"
                         android:checked="false"
                         app:thumbTint="@color/text_label"
-                        app:trackTint="#E5E7EB" />
+                        app:trackTint="?attr/colorOutline" />
                 </LinearLayout>
 
                 <!-- Item 10: Quản trị Admin CMS -->
@@ -650,7 +650,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/title_admin_cms"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -659,7 +659,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
                             android:text="Kiểm duyệt từ, học viên &amp; bộ từ"
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -721,7 +721,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/menu_footer_version"
-                        android:textColor="#9CA3AF"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
 
                     <TextView

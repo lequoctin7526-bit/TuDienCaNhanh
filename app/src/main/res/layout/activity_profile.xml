@@ -5,7 +5,7 @@
     android:id="@+id/mainProfile"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?android:attr/windowBackground"
     tools:context=".ProfileActivity">
 
     <!-- Scrollable Main Content -->
@@ -42,7 +42,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/title_profile_screen"
-                        android:textColor="#1E1B4B"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -52,7 +52,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="@string/subtitle_profile_screen"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 
@@ -73,7 +73,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="Menu"
                         android:src="@drawable/ic_menu"
-                        app:tint="#1E1B4B" />
+                        app:tint="?attr/colorOnSurface" />
                 </FrameLayout>
             </RelativeLayout>
 
@@ -83,7 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="3dp"
                 app:cardPreventCornerOverlap="false">
@@ -152,7 +152,7 @@
                                 android:layout_width="82dp"
                                 android:layout_height="82dp"
                                 android:layout_gravity="center"
-                                app:cardBackgroundColor="#FFFFFF"
+                                app:cardBackgroundColor="?attr/colorSurface"
                                 app:cardCornerRadius="41dp"
                                 app:cardElevation="3dp">
 
@@ -236,7 +236,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/default_user_name"
-                                android:textColor="#0F172A"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
 
@@ -255,7 +255,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/default_user_email"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -277,7 +277,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="2dp">
 
@@ -292,7 +292,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/sec_custom_tts"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -329,7 +329,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/label_default_voice"
-                                android:textColor="#1E1B4B"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
 
@@ -338,7 +338,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/sub_default_voice"
-                                android:textColor="#94A3B8"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
@@ -387,7 +387,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/voice_uk"
-                                    android:textColor="#64748B"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="11.5sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -399,7 +399,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="14dp"
-                        android:background="#F1F5F9" />
+                        android:background="?attr/colorOutline" />
 
                     <!-- Item 2: Notification Reminder SM-2 -->
                     <LinearLayout
@@ -436,7 +436,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/label_alarm_sm2"
-                                android:textColor="#1E1B4B"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
 
@@ -464,7 +464,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="14dp"
-                        android:background="#F1F5F9" />
+                        android:background="?attr/colorOutline" />
 
                     <!-- Item 2B: Camera Scanner Permission (Default OFF) -->
                     <LinearLayout
@@ -501,7 +501,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Camera quét từ vựng"
-                                android:textColor="#1E1B4B"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
 
@@ -511,7 +511,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Mặc định đang tắt • Yêu cầu cấp quyền khi bật"
-                                android:textColor="#94A3B8"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
@@ -528,7 +528,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="14dp"
-                        android:background="#F1F5F9" />
+                        android:background="?attr/colorOutline" />
 
                     <!-- Item 3: Backup & Export Database -->
                     <LinearLayout
@@ -563,7 +563,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/label_export_dict"
-                                android:textColor="#1E1B4B"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
 
@@ -572,7 +572,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/sub_export_dict"
-                                android:textColor="#94A3B8"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
@@ -610,7 +610,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="2dp">
 
@@ -625,7 +625,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/sec_security_session"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -662,7 +662,7 @@
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:text="@string/label_change_password"
-                            android:textColor="#1E1B4B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />
 
@@ -672,7 +672,7 @@
                             android:layout_height="18dp"
                             android:contentDescription="Arrow"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="#94A3B8" />
+                            app:tint="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
                     <!-- Large Red Logout Button -->
@@ -715,7 +715,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:baselineAligned="false"
         android:elevation="8dp"
         android:orientation="horizontal"
@@ -741,14 +741,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_home"
                 android:src="@drawable/ic_compass"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_home"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -769,14 +769,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_lookup"
                 android:src="@drawable/ic_nav_search"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_lookup"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -797,14 +797,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_notebook"
                 android:src="@drawable/ic_nav_notebook"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_notebook"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -825,14 +825,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_srs"
                 android:src="@drawable/ic_nav_srs"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_srs"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -853,14 +853,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_stats"
                 android:src="@drawable/ic_nav_stats"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_stats"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
