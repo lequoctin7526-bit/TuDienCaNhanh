@@ -21,6 +21,15 @@ import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
+/**
+ * Màn hình Quản trị nội dung CMS Offline ([AdminCmsActivity]).
+ *
+ * Chức năng chính (đọc/ghi trực tiếp trên SQLite qua [AppDatabaseHelper]):
+ * - Hiển thị các chỉ số KPI tổng quan (học viên, tổng từ, từ chờ duyệt, báo lỗi).
+ * - Tab 1 (Duyệt từ): phê duyệt hoặc từ chối từ vựng đóng góp, sao lưu từ điển ra CSV.
+ * - Tab 2 (Học viên): tìm kiếm học viên, đổi vai trò (role) và khóa/mở khóa tài khoản.
+ * - Tab 3 (Bộ từ & Báo lỗi): bật/tắt phát hành gói học tập và xử lý các báo lỗi nội dung.
+ */
 class AdminCmsActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
@@ -98,6 +107,9 @@ class AdminCmsActivity : AppCompatActivity() {
     private var pendingWordCount = 0
     private var errorReportCount = 0
 
+    /**
+     * Khởi tạo giao diện CMS, kết nối SQLite ([AppDatabaseHelper]) và nạp dữ liệu quản trị ban đầu.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -112,11 +124,17 @@ class AdminCmsActivity : AppCompatActivity() {
         switchTab(0)
     }
 
+    /**
+     * Đồng bộ lại dữ liệu quản trị từ SQLite mỗi khi quay lại màn hình.
+     */
     override fun onResume() {
         super.onResume()
         bindOfflineAdminData()
     }
 
+    /**
+     * Ánh xạ các view từ layout `activity_admin_cms`.
+     */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainAdminCms)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -179,6 +197,9 @@ class AdminCmsActivity : AppCompatActivity() {
         navAdmin = findViewById(R.id.navAdmin)
     }
 
+    /**
+     * Cấu hình Edge-to-Edge và căn lề system bars cho thanh điều hướng nổi và vùng cuộn.
+     */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -192,7 +213,12 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Đọc toàn bộ dữ liệu quản trị từ SQLite (từ chờ duyệt, người dùng, bộ từ, báo lỗi)
+     * và cập nhật lên các thẻ KPI, danh sách chờ duyệt, trạng thái người dùng/bộ từ/báo lỗi.
+     */
     private fun bindOfflineAdminData() {
+        // Truy vấn các danh sách dữ liệu quản trị từ SQLite
         pendingWords = db.getPendingWords()
         managedUsers = db.getAllManagedUsers()
         packs = db.getStudyPacks()
@@ -251,6 +277,9 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Gán sự kiện cho các tab quản trị, nút duyệt/từ chối từ, quản lý người dùng, bộ từ, báo lỗi và bottom navigation.
+     */
     private fun setEvent() {
         btnAdminExit.setOnClickListener { finish() }
 
@@ -259,6 +288,7 @@ class AdminCmsActivity : AppCompatActivity() {
         tabPacksIssues.setOnClickListener { switchTab(2) }
 
         cardKpiPending.setOnClickListener { switchTab(0) }
+        // Cuộn thẳng xuống mục báo lỗi nội dung khi bấm vào KPI Báo lỗi
         cardKpiReports.setOnClickListener {
             switchTab(2)
             scrollContainer.post {
@@ -267,6 +297,7 @@ class AdminCmsActivity : AppCompatActivity() {
             }
         }
 
+        // Sao lưu toàn bộ kho từ vựng SQLite ra file CSV
         btnImportCsv.setOnClickListener {
             val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
             val (file, count) = db.exportWordsToCsv(exportDir)
@@ -296,6 +327,7 @@ class AdminCmsActivity : AppCompatActivity() {
             pendingWords.getOrNull(2)?.let { rejectWord(cardPendingWord3, it) }
         }
 
+        // Tìm kiếm realtime danh sách học viên theo tên hoặc email
         etSearchStudent.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -367,6 +399,9 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Chuyển đổi hiển thị giữa 3 tab quản trị: Duyệt từ (0), Học viên (1), Bộ từ & Báo lỗi (2).
+     */
     private fun switchTab(tabIndex: Int) {
         val colorActiveText = ContextCompat.getColor(this, R.color.white)
         val colorInactiveText = ContextCompat.getColor(this, R.color.admin_slate_sub)
@@ -414,6 +449,9 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Hiển thị hộp thoại xác nhận và phê duyệt từ đóng góp vào kho từ điển chuẩn trong SQLite (`APPROVED`).
+     */
     private fun approveWord(card: LinearLayout, word: AppDatabaseHelper.WordRecord) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Phê duyệt từ vựng (Offline)")
@@ -434,6 +472,9 @@ class AdminCmsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Hiển thị hộp thoại xác nhận và từ chối từ đóng góp trong SQLite (`REJECTED`).
+     */
     private fun rejectWord(card: LinearLayout, word: AppDatabaseHelper.WordRecord) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Từ chối đóng góp")
@@ -454,17 +495,26 @@ class AdminCmsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Cập nhật bộ đếm số từ đang chờ duyệt trên KPI, tab và tiêu đề mục.
+     */
     private fun updatePendingCounters() {
         tvKpiPendingCount.text = "$pendingWordCount từ"
         tabPending.text = "Duyệt từ ($pendingWordCount)"
         tvHeaderPendingSection.text = "ĐÓNG GÓP CHỜ PHÊ DUYỆT ($pendingWordCount)"
     }
 
+    /**
+     * Cập nhật bộ đếm số báo lỗi chưa xử lý trên KPI và tiêu đề mục.
+     */
     private fun updateIssueCounters() {
         tvKpiReportsCount.text = "$errorReportCount lỗi"
         tvHeaderIssuesSection.text = "BÁO LỖI NỘI DUNG TỪ HỌC VIÊN ($errorReportCount)"
     }
 
+    /**
+     * Cập nhật nhãn trạng thái (Hoạt động / Đã khóa) và nút thao tác cho từng thẻ người dùng.
+     */
     private fun applyUserBlockUI(isBlocked: Boolean, tvStatus: TextView?, btnToggle: TextView) {
         if (isBlocked) {
             tvStatus?.text = getString(R.string.admin_status_blocked)
@@ -479,6 +529,9 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Cập nhật giao diện nút trạng thái phát hành / bản nháp cho từng bộ từ vựng.
+     */
     private fun applyPackUI(btnToggle: TextView, isPublished: Boolean) {
         if (isPublished) {
             btnToggle.text = getString(R.string.admin_status_published)
@@ -491,6 +544,9 @@ class AdminCmsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Đảo trạng thái phát hành của gói từ vựng trong SQLite và làm mới giao diện quản trị.
+     */
     private fun togglePackState(btnToggle: TextView, pack: AppDatabaseHelper.StudyPackRecord) {
         val nextPublished = !pack.isPublished
         db.setStudyPackPublished(pack.id, nextPublished)
@@ -503,6 +559,9 @@ class AdminCmsActivity : AppCompatActivity() {
         showAppNotice(msg)
     }
 
+    /**
+     * Mở hộp thoại xác nhận xử lý báo lỗi từ vựng và cập nhật trạng thái đã giải quyết trong SQLite.
+     */
     private fun resolveIssue(btnResolve: TextView, issue: AppDatabaseHelper.IssueRecord) {
         if (issue.isResolved) {
             showAppNotice("Báo lỗi này đã được xử lý xong")
@@ -521,6 +580,9 @@ class AdminCmsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Lọc hiển thị các thẻ người dùng theo từ khóa tên hoặc email.
+     */
     private fun filterUsers(query: String) {
         if (query.isEmpty()) {
             cardUser1.visibility = View.VISIBLE

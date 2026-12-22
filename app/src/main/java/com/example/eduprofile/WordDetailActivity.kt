@@ -21,6 +21,12 @@ import com.example.eduprofile.data.OfflineSession
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
 
+/**
+ * Màn hình Chi tiết từ vựng (100% Offline):
+ * - Đọc thông tin từ vựng từ SQLite ([AppDatabaseHelper]) theo tên từ truyền qua Intent (hoặc lấy Từ của ngày).
+ * - Cho phép đánh dấu yêu thích, đổi sổ tay/chủ đề (ghi trực tiếp vào SQLite), xem nghĩa/ví dụ/đồng-trái nghĩa/collocations/ghi chú.
+ * - Hỗ trợ phát âm từ và câu ví dụ bằng `TextToSpeech` theo giọng US/UK lưu trong [OfflineSession] (SharedPreferences).
+ */
 class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var db: AppDatabaseHelper
@@ -31,7 +37,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
-    // Views
+    // Thành phần giao diện chính
     private lateinit var mainRoot: View
     private lateinit var bottomNavContainer: LinearLayout
     private lateinit var scrollContainer: NestedScrollView
@@ -76,7 +82,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvMnemonicContent: TextView
     private lateinit var tvGrammarNote: TextView
 
-    // Bottom Navigation
+    // Thanh điều hướng dưới cùng
     private lateinit var navHome: LinearLayout
     private lateinit var navLookup: LinearLayout
     private lateinit var navNotebook: LinearLayout
@@ -84,6 +90,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
+    /** Khởi tạo màn hình, kết nối SQLite/SharedPreferences, nạp dữ liệu từ và khởi tạo TTS. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -101,6 +108,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
+    /** Ánh xạ các View từ layout `activity_word_detail.xml`. */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainWordDetail)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -154,6 +162,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /** Thiết lập khoảng đệm thanh hệ thống và kiểu thanh điều hướng nổi (floating glass). */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -167,12 +176,14 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Lấy từ cần hiển thị từ Intent và truy vấn bản ghi tương ứng từ SQLite. */
     private fun resolveWordData() {
         val wordParam = intent.getStringExtra("EXTRA_WORD") ?: intent.getStringExtra("word") ?: "Serendipity"
         currentWord = db.getWordByName(wordParam) ?: db.getWordOfTheDay() ?: db.getDictionaryWords().first()
         isBookmarked = currentWord.isBookmarked
     }
 
+    /** Đổ dữ liệu từ vựng (phiên âm, nghĩa, ví dụ, đồng/trái nghĩa, collocations, ghi chú) lên giao diện. */
     private fun bindData() {
         tvFolderName.text = currentWord.topic
         badgePos.text = currentWord.pos
@@ -215,7 +226,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             example2Container?.visibility = View.GONE
         }
 
-        // Synonyms
+        // Danh sách từ đồng nghĩa (tạo chip động)
         containerSynonyms.removeAllViews()
         val synRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -243,7 +254,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         containerSynonyms.addView(synRow)
 
-        // Antonyms
+        // Danh sách từ trái nghĩa (tạo chip động)
         containerAntonyms.removeAllViews()
         val antRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -271,7 +282,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         containerAntonyms.addView(antRow)
 
-        // Collocations
+        // Danh sách cụm từ đi kèm (Collocations)
         containerCollocations.removeAllViews()
         val cols = currentWord.collocations.ifEmpty { listOf("Chưa có cụm từ đi kèm cho từ này.") }
         cols.forEach { col ->
@@ -285,14 +296,16 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             containerCollocations.addView(tv)
         }
 
-        // Mnemonic & Notes
+        // Mẹo ghi nhớ & Ghi chú ngữ pháp
         tvMnemonicContent.text = currentWord.mnemonic.ifEmpty { "Chưa có mẹo ghi nhớ cá nhân." }
         tvGrammarNote.text = currentWord.grammarNote.ifEmpty { "Lưu trữ cục bộ trong SQLite Offline." }
     }
 
+    /** Gán sự kiện bấm nút quay lại, lưu yêu thích/đổi chủ đề (ghi SQLite), phát âm TTS, chuyển tab và điều hướng. */
     private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
+        // Cập nhật trạng thái yêu thích vào SQLite
         btnFavorite.setOnClickListener {
             isBookmarked = !isBookmarked
             db.updateWordBookmark(currentWord.id, isBookmarked)
@@ -303,6 +316,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             showAppNotice(msg)
         }
 
+        // Mở hộp thoại chọn sổ tay/chủ đề và cập nhật vào SQLite
         btnFolderSelect.setOnClickListener {
             val folders = arrayOf(
                 "Chuyên ngành IT",
@@ -363,6 +377,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Chuyển đổi tab nội dung (Nghĩa / Đồng-Trái nghĩa / Collocations / Ghi chú) và cập nhật giao diện tab. */
     private fun selectTab(index: Int) {
         val colorActive = ContextCompat.getColor(this, R.color.white)
         val colorInactive = ContextCompat.getColor(this, R.color.admin_slate_sub)
@@ -388,6 +403,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         layoutContentNotes.visibility = if (index == 3) View.VISIBLE else View.GONE
     }
 
+    /** Phát âm từ hiện tại bằng TextToSpeech theo giọng US hoặc UK được chọn. */
     private fun playWordAudio(locale: Locale) {
         if (!isTtsReady || tts == null) {
             showAppNotice("Đang phát âm Offline: ${currentWord.word}")
@@ -397,6 +413,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts?.speak(currentWord.word, TextToSpeech.QUEUE_FLUSH, null, "WORD_TTS")
     }
 
+    /** Đọc câu ví dụ bằng TextToSpeech theo giọng mặc định trong [OfflineSession]. */
     private fun playText(text: String) {
         if (!isTtsReady || tts == null) {
             showAppNotice("Đang đọc câu: $text")
@@ -406,6 +423,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "EX_TTS")
     }
 
+    /** Callback khi engine TextToSpeech khởi tạo xong; thiết lập ngôn ngữ US/UK từ [OfflineSession]. */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -414,6 +432,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Dừng và giải phóng tài nguyên TextToSpeech khi hủy Activity. */
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()

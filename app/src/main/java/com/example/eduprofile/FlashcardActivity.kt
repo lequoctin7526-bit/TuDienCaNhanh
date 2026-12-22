@@ -27,8 +27,16 @@ import com.example.eduprofile.data.MotionHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
+/**
+ * Màn hình Ôn tập Flashcard 3D theo thuật toán lặp lại ngắt quãng SM-2 (100% Offline):
+ * - Đọc danh sách từ vựng từ SQLite ([AppDatabaseHelper.getNotebookWords]).
+ * - Hiển thị thẻ lật 3D hai mặt (mặt trước: từ/phiên âm/loại từ; mặt sau: nghĩa/ví dụ/mẹo nhớ/thông số SM-2).
+ * - Tính toán hệ số dễ (Ease Factor), số lần ôn và lưu tiến độ SM-2 + điểm XP vào SQLite khi người dùng đánh giá mức độ nhớ.
+ * - Hỗ trợ phát âm bằng `TextToSpeech` theo giọng US/UK lưu trong [OfflineSession].
+ */
 class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
+    /** Mô hình dữ liệu một thẻ Flashcard kèm các thông số thuật toán SM-2. */
     data class FlashcardItem(
         val id: Int,
         val word: String,
@@ -46,7 +54,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         var isBookmarked: Boolean = false
     )
 
-    // Views - Header & Progress
+    // Giao diện - Tiêu đề & Thanh tiến độ
     private lateinit var mainRoot: View
     private lateinit var bottomNavContainer: LinearLayout
     private lateinit var btnBack: FrameLayout
@@ -57,13 +65,13 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvQueueRemaining: TextView
     private lateinit var progressBarSession: ProgressBar
 
-    // Views - Card 3D
+    // Giao diện - Khung thẻ 3D
     private lateinit var cardContainer: FrameLayout
     private lateinit var cardFront: CardView
     private lateinit var cardBack: CardView
     private lateinit var cardCompletion: CardView
 
-    // Front Card Views
+    // Giao diện mặt trước thẻ
     private lateinit var badgePosFront: TextView
     private lateinit var badgeCefrFront: TextView
     private lateinit var badgeTopicFront: TextView
@@ -72,7 +80,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvPhoneticFront: TextView
     private lateinit var btnSpeakFront: LinearLayout
 
-    // Back Card Views
+    // Giao diện mặt sau thẻ
     private lateinit var tvWordBack: TextView
     private lateinit var tvPhoneticBack: TextView
     private lateinit var btnSpeakBack: FrameLayout
@@ -82,7 +90,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tvMnemonicBack: TextView
     private lateinit var tvSrsStatsBack: TextView
 
-    // Rating Views
+    // Giao diện các nút đánh giá mức độ nhớ (SM-2)
     private lateinit var ratingPrompt: TextView
     private lateinit var layoutRatingSection: LinearLayout
     private lateinit var btnRatingAgain: LinearLayout
@@ -90,11 +98,11 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var btnRatingGood: LinearLayout
     private lateinit var btnRatingEasy: LinearLayout
 
-    // Completion Views
+    // Giao diện màn hình hoàn thành phiên ôn tập
     private lateinit var btnRestartSession: AppCompatButton
     private lateinit var btnBackHome: AppCompatButton
 
-    // Bottom Navigation
+    // Thanh điều hướng dưới cùng
     private lateinit var navHome: LinearLayout
     private lateinit var navLookup: LinearLayout
     private lateinit var navNotebook: LinearLayout
@@ -102,7 +110,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var navStats: LinearLayout
     private lateinit var navAccount: LinearLayout
 
-    // Data & State
+    // Dữ liệu & Trạng thái phiên học
     private lateinit var db: AppDatabaseHelper
     private lateinit var session: OfflineSession
     private val flashcardList = ArrayList<FlashcardItem>()
@@ -112,6 +120,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
+    /** Khởi tạo màn hình, nạp dữ liệu từ SQLite, thiết lập animation 3D và TextToSpeech. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -131,6 +140,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showCard(currentIndex)
     }
 
+    /** Đọc danh sách từ vựng trong sổ tay từ SQLite và chuyển đổi thành danh sách [FlashcardItem]. */
     private fun initData() {
         flashcardList.clear()
         val words = db.getNotebookWords()
@@ -156,6 +166,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Ánh xạ các View từ layout `activity_flashcard.xml` và đặt giá trị tối đa cho thanh tiến độ. */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainFlashcard)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -209,6 +220,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         progressBarSession.max = maxOf(1, flashcardList.size)
     }
 
+    /** Thiết lập khoảng đệm thanh hệ thống và kiểu thanh điều hướng nổi. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -221,12 +233,14 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Tăng khoảng cách camera trục Z để hiệu ứng xoay 3D (`rotationY`) khi lật thẻ không bị méo. */
     private fun setupCameraDistance() {
         val scale = resources.displayMetrics.density
         cardFront.cameraDistance = 8000f * scale
         cardBack.cameraDistance = 8000f * scale
     }
 
+    /** Gán sự kiện lật thẻ, xáo trộn, phát âm TTS, đánh dấu yêu thích, đánh giá SM-2 và điều hướng. */
     private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
@@ -313,6 +327,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Đặt lại phiên ôn tập về thẻ đầu tiên và ẩn màn hình hoàn thành. */
     private fun resetToActiveDeck() {
         currentIndex = 0
         isFlipped = false
@@ -323,6 +338,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showCard(currentIndex)
     }
 
+    /** Hiển thị thông tin của thẻ tại vị trí [index] và đặt lại trạng thái về mặt trước. */
     private fun showCard(index: Int) {
         if (flashcardList.isEmpty()) {
             showCompletionState()
@@ -367,6 +383,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvSrsStatsBack.text = "Lần ôn: ${item.repetitions} • Hệ số EF: ${String.format(Locale.US, "%.1f", item.easeFactor)} • Lặp lại: ${item.intervalDays} ngày"
     }
 
+    /** Cập nhật biểu tượng đánh dấu yêu thích (vàng khi đã lưu, mặc định khi chưa lưu). */
     private fun updateBookmarkIcon(isBookmarked: Boolean) {
         if (isBookmarked) {
             btnBookmarkFront.setImageResource(R.drawable.ic_bookmark_gold)
@@ -375,6 +392,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Thực hiện hiệu ứng animation lật thẻ 3D quanh trục Y (2 pha: 0°→90° ẩn mặt cũ, -90°→0° hiện mặt mới). */
     private fun flipCard3D() {
         if (isAnimating) return
         isAnimating = true
@@ -438,6 +456,12 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Xử lý đánh giá mức độ nhớ của người dùng theo thuật toán SM-2:
+     * - Cập nhật `repetitions`, `intervalDays` và tính lại `easeFactor` (tối thiểu 1.3f).
+     * - Lưu tiến độ SM-2 và cộng XP (+5 XP, +1 từ đã ôn) vào SQLite.
+     * - Chạy animation trượt thẻ hiện tại sang trái và đưa thẻ tiếp theo vào.
+     */
     private fun handleRating(ratingScore: Int, intervalDays: Int) {
         if (isAnimating || currentIndex !in flashcardList.indices) return
 
@@ -445,6 +469,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         currentItem.repetitions += 1
         currentItem.intervalDays = intervalDays
 
+        // Tính hệ số dễ (Ease Factor) theo công thức SM-2, giới hạn dưới 1.3f
         val q = ratingScore
         val newEf = currentItem.easeFactor + (0.1f - (5 - q) * (0.08f + (5 - q) * 0.02f))
         currentItem.easeFactor = maxOf(1.3f, newEf)
@@ -454,7 +479,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             else -> "LEARNING"
         }
 
-        // Persist SM-2 progress & user stats offline in SQLite
+        // Lưu tiến độ SM-2 của từ và thống kê người dùng vào SQLite Offline
         db.updateWordSrs(
             wordId = currentItem.id,
             easeFactor = currentItem.easeFactor,
@@ -499,6 +524,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .start()
     }
 
+    /** Hiển thị trạng thái hoàn thành 100% phiên ôn tập và thông báo đã lưu SQLite. */
     private fun showCompletionState() {
         cardFront.visibility = View.GONE
         cardBack.visibility = View.GONE
@@ -513,6 +539,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showAppNotice("Đã lưu tiến độ SM-2 vào SQLite Offline! 🎉", longDuration = true)
     }
 
+    /** Phát âm từ vựng bằng TextToSpeech theo giọng US hoặc UK trong [OfflineSession]. */
     private fun speakWord(word: String) {
         if (isTtsReady && tts != null) {
             tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -522,6 +549,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Callback khi engine TextToSpeech khởi tạo xong; thiết lập ngôn ngữ US/UK. */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -530,6 +558,7 @@ class FlashcardActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Hủy các animation đang chạy và giải phóng TextToSpeech khi đóng Activity. */
     override fun onDestroy() {
         cardFront.animate().cancel()
         cardBack.animate().cancel()

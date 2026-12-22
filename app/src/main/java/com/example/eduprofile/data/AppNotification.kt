@@ -38,6 +38,7 @@ import java.lang.ref.WeakReference
  */
 object AppNotification {
 
+    /** Phân loại ngữ cảnh hiển thị của thông báo nổi. */
     enum class Type {
         SUCCESS, ERROR, WARNING, INFO
     }
@@ -53,6 +54,10 @@ object AppNotification {
     private var pendingType: Type? = null
     private var pendingTimestamp: Long = 0L
 
+    /**
+     * Hiển thị thông báo nổi kính mờ trên [activity] với nội dung [rawMessage] trong khoảng [durationMs].
+     * Nếu [activity] đang đóng/hủy, thông báo sẽ được giữ tạm để tự động hiển thị ở màn hình kế tiếp.
+     */
     fun show(
         activity: Activity,
         rawMessage: CharSequence,
@@ -92,6 +97,9 @@ object AppNotification {
         }
     }
 
+    /**
+     * Đăng ký callback vòng đời Activity một lần duy nhất để chuyển tiếp thông báo pending sang màn hình mới.
+     */
     private fun ensureLifecycleRegistered(application: Application) {
         if (lifecycleRegistered) return
         lifecycleRegistered = true
@@ -121,6 +129,9 @@ object AppNotification {
         })
     }
 
+    /**
+     * Dựng view banner kính mờ, gắn trực tiếp vào `android.R.id.content` dưới thanh trạng thái và chạy hoạt ảnh.
+     */
     private fun presentOnActivity(
         activity: Activity,
         message: String,
@@ -139,10 +150,12 @@ object AppNotification {
         }
         contentRoot.findViewWithTag<View>(TAG_BANNER)?.let { contentRoot.removeView(it) }
 
+        // Lấy chiều cao thanh trạng thái (status bar) để đặt banner không bị đè lên hệ thống
         val topInset = ViewCompat.getRootWindowInsets(contentRoot)
             ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top
             ?: (32 * density).toInt()
 
+        // Chọn biểu tượng và bảng màu nhấn theo loại thông báo và chế độ Sáng/Tối
         val (badgeGlyph, accentHex, tintBgHex) = when (type) {
             Type.SUCCESS -> Triple("✓", "#10B981", if (isNight) "#2610B981" else "#1F10B981")
             Type.ERROR -> Triple("!", "#EF4444", if (isNight) "#26EF4444" else "#1FEF4444")
@@ -313,6 +326,9 @@ object AppNotification {
         mainHandler.postDelayed(hideRunnable, durationMs)
     }
 
+    /**
+     * Chạy hoạt ảnh thu gọn và gỡ [banner] khỏi ViewGroup cha.
+     */
     private fun dismissBanner(banner: View, density: Float) {
         if (banner.parent == null) return
         currentHideRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -334,6 +350,9 @@ object AppNotification {
         }
     }
 
+    /**
+     * Tự động suy luận loại thông báo (SUCCESS / ERROR / WARNING / INFO) dựa trên emoji hoặc từ khóa trong [message].
+     */
     private fun detectType(message: String): Type {
         val lower = message.lowercase()
         return when {
@@ -371,6 +390,9 @@ object AppNotification {
         }
     }
 
+    /**
+     * Loại bỏ các emoji dẫn đầu quen thuộc để văn bản hiển thị gọn gàng hơn bên cạnh badge.
+     */
     private fun stripLeadingEmoji(message: String): String {
         val prefixes = listOf("✅", "❌", "⚠️", "🔒", "🔥", "📚", "⚡", "⭐", "📊", "🎉", "💾", "🔔", "📷")
         var result = message.trim()
@@ -384,6 +406,9 @@ object AppNotification {
     }
 }
 
+/**
+ * Hàm mở rộng giúp mọi [Activity] gọi hiển thị thông báo nổi kính mờ nhanh chóng bằng chuỗi [message].
+ */
 fun Activity.showAppNotice(message: CharSequence, longDuration: Boolean = false) {
     AppNotification.show(
         activity = this,
@@ -392,6 +417,9 @@ fun Activity.showAppNotice(message: CharSequence, longDuration: Boolean = false)
     )
 }
 
+/**
+ * Hàm mở rộng giúp mọi [Activity] gọi hiển thị thông báo nổi kính mờ từ mã tài nguyên chuỗi [resId].
+ */
 fun Activity.showAppNotice(resId: Int, longDuration: Boolean = false) {
     showAppNotice(getString(resId), longDuration)
 }

@@ -11,6 +11,11 @@ import com.example.eduprofile.R
 import java.io.File
 import java.io.FileOutputStream
 
+/**
+ * Tiện ích xử lý ảnh đại diện (avatar) và ảnh bìa (cover) hoàn toàn offline:
+ * - Sao chép, thu nhỏ kích thước ảnh chọn từ thư viện vào bộ nhớ trong của ứng dụng.
+ * - Áp dụng ảnh cục bộ hoặc màu gradient cài sẵn (preset) lên ImageView.
+ */
 object ProfileMediaHelper {
 
     const val PRESET_PURPLE = "preset:purple"
@@ -18,6 +23,10 @@ object ProfileMediaHelper {
     const val PRESET_OCEAN = "preset:ocean"
     const val PRESET_FOREST = "preset:forest"
 
+    /**
+     * Đọc ảnh từ [uri], tính toán tỷ lệ thu nhỏ phù hợp với [maxDimensionPx] để tránh tràn bộ nhớ,
+     * sau đó nén thành file JPEG trong thư mục `filesDir/profile_media` và trả về đường dẫn tuyệt đối.
+     */
     fun copyPickedImageToOfflineStorage(
         context: Context,
         uri: Uri,
@@ -27,6 +36,7 @@ object ProfileMediaHelper {
     ): String? {
         return try {
             val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+            // Đọc trước kích thước gốc (không giải mã pixel) để tính hệ số thu nhỏ inSampleSize
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
 
@@ -37,6 +47,7 @@ object ProfileMediaHelper {
             val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
             val bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts) ?: return null
 
+            // Tạo tên file an toàn theo hash của email và lưu vào bộ nhớ trong
             val safeKey = email.lowercase().hashCode().toString().replace("-", "n")
             val mediaDir = File(context.filesDir, "profile_media").apply { mkdirs() }
             val destFile = File(mediaDir, "${kind}_${safeKey}.jpg")
@@ -50,6 +61,9 @@ object ProfileMediaHelper {
         }
     }
 
+    /**
+     * Xóa file ảnh cục bộ cũ tại [path] (bỏ qua nếu là mã màu gradient `preset:`).
+     */
     fun deleteMediaFile(path: String) {
         if (path.isNotBlank() && !path.startsWith("preset:")) {
             try {
@@ -59,7 +73,11 @@ object ProfileMediaHelper {
         }
     }
 
+    /**
+     * Hiển thị ảnh đại diện lên [imageView] từ file cục bộ, preset gradient hoặc icon mặc định.
+     */
     fun applyAvatar(imageView: ImageView, avatarPath: String) {
+        // Ưu tiên nạp ảnh từ file cục bộ nếu đường dẫn hợp lệ và file tồn tại
         if (avatarPath.isNotBlank() && !avatarPath.startsWith("preset:")) {
             val file = File(avatarPath)
             if (file.exists()) {
@@ -74,6 +92,7 @@ object ProfileMediaHelper {
                 }
             }
         }
+        // Fallback sang nền gradient preset hoặc nền mặc định kèm icon người dùng
         val gradient = presetDrawable(avatarPath, isOval = true)
         if (gradient != null) {
             imageView.setImageResource(R.drawable.ic_person)
@@ -92,6 +111,9 @@ object ProfileMediaHelper {
         }
     }
 
+    /**
+     * Hiển thị ảnh bìa lên [imageView] từ file cục bộ, preset gradient hoặc nền mặc định.
+     */
     fun applyCover(imageView: ImageView, coverPath: String) {
         if (coverPath.isNotBlank() && !coverPath.startsWith("preset:")) {
             val file = File(coverPath)
@@ -114,6 +136,9 @@ object ProfileMediaHelper {
         }
     }
 
+    /**
+     * Tạo [GradientDrawable] tương ứng với mã [tag] cài sẵn (hình tròn cho avatar, chữ nhật cho cover).
+     */
     private fun presetDrawable(tag: String, isOval: Boolean): GradientDrawable? {
         val colors = when (tag) {
             PRESET_PURPLE -> intArrayOf(Color.parseColor("#8B5CF6"), Color.parseColor("#EC4899"))

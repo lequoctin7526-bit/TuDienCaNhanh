@@ -30,6 +30,17 @@ import com.example.eduprofile.data.CameraPermissionHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
+/**
+ * Màn hình Tra cứu từ điển Offline ([LookupActivity]).
+ *
+ * Chức năng chính:
+ * - Tải toàn bộ từ vựng và lịch sử tìm kiếm từ SQLite ([AppDatabaseHelper]).
+ * - Hỗ trợ tìm kiếm realtime khi gõ ([TextWatcher]), lọc theo bộ từ điển và từ loại (POS),
+ *   sắp xếp kết quả theo mức độ khớp.
+ * - Hiển thị banner tóm tắt kết quả tốt nhất, tạo danh sách thẻ từ vựng động,
+ *   lưu từ vào Sổ tay/Bookmark trong SQLite, phát âm qua [TextToSpeech] (TTS)
+ *   và mở quét Camera (xin quyền `CAMERA`).
+ */
 class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var mainRoot: View
@@ -86,6 +97,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var selectedPosFilter = "ALL"
     private var allWords: List<AppDatabaseHelper.WordRecord> = emptyList()
 
+    // Launcher xin quyền Camera: lưu trạng thái vào OfflineSession (SharedPreferences) và mở máy quét
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -102,6 +114,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         const val EXTRA_QUERY = "EXTRA_QUERY"
     }
 
+    /**
+     * Khởi tạo giao diện, SQLite ([AppDatabaseHelper]), [OfflineSession], nhận từ khóa truyền sang (nếu có) và khởi tạo TTS.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -124,11 +139,17 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
+    /**
+     * Tải lại kho từ vựng và lịch sử tra cứu từ SQLite khi quay lại màn hình.
+     */
     override fun onResume() {
         super.onResume()
         loadOfflineData()
     }
 
+    /**
+     * Ánh xạ các view trong layout `activity_lookup`.
+     */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -173,6 +194,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /**
+     * Cấu hình Edge-to-Edge và căn lề cho thanh điều hướng nổi phía dưới.
+     */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -187,6 +211,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Gán sự kiện cho các bộ lọc, tìm kiếm realtime, lịch sử tra cứu, quét camera và bottom navigation.
+     */
     private fun setEvent() {
         btnBack.setOnClickListener { finish() }
 
@@ -200,6 +227,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         chipFilterAdj.setOnClickListener { selectPosFilter("Tính từ", chipFilterAdj) }
         chipFilterIdiom.setOnClickListener { selectPosFilter("Idiom", chipFilterIdiom) }
 
+        // Tìm kiếm realtime: lọc và render lại danh sách ngay khi người dùng thay đổi nội dung ô nhập
         etSearchBox.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -223,6 +251,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             CameraPermissionHelper.requestCameraAndOpenScanner(this, session, requestCameraPermission)
         }
 
+        // Bấm vào chip lịch sử gần đây để điền nhanh từ khóa và tra cứu
         val recentChips = listOf(chipRecent1, chipRecent2, chipRecent3, chipRecent4, chipRecent5, chipRecent6)
         recentChips.forEach { chip ->
             chip.setOnClickListener {
@@ -230,6 +259,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        // Xóa toàn bộ lịch sử tìm kiếm trong SQLite và ẩn các chip
         btnClearHistory.setOnClickListener {
             db.clearSearchHistory()
             recentChips.forEach { it.visibility = View.GONE }
@@ -269,10 +299,14 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Đọc danh sách từ vựng và 6 từ khóa lịch sử gần nhất từ SQLite ([AppDatabaseHelper]), sau đó hiển thị.
+     */
     private fun loadOfflineData() {
         allWords = db.getDictionaryWords()
         tvInventoryCount?.text = "Tất cả từ vựng trong kho (${allWords.size})"
 
+        // Nạp tối đa 6 từ khóa tra cứu gần nhất từ SQLite lên các chip lịch sử
         val history = db.getRecentSearches(6)
         val recentChips = listOf(chipRecent1, chipRecent2, chipRecent3, chipRecent4, chipRecent5, chipRecent6)
         recentChips.forEachIndexed { idx, chip ->
@@ -287,6 +321,10 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         renderFilteredWords(etSearchBox.text?.toString().orEmpty())
     }
 
+    /**
+     * Lọc danh sách từ theo từ loại ([selectedPosFilter]) và từ khóa [rawQuery],
+     * sắp xếp ưu tiên từ khớp chính xác/bắt đầu bằng từ khóa, rồi render động lên [wordsContainer].
+     */
     private fun renderFilteredWords(rawQuery: String) {
         // Hide static XML mock cards and clear previous dynamic cards
         cardWord1.visibility = View.GONE
@@ -300,6 +338,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        // Lọc theo từ loại và từ khóa trên nhiều trường (từ, nghĩa, phiên âm, loại từ, chủ đề)
         val q = rawQuery.trim().lowercase(Locale.getDefault())
         val filtered = allWords.filter { item ->
             val matchPos = selectedPosFilter == "ALL" || item.pos.equals(selectedPosFilter, ignoreCase = true)
@@ -317,6 +356,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             else 1
         }
 
+        // Trường hợp không có kết quả: hiển thị thông báo và nút thêm từ mới vào từ điển
         if (filtered.isEmpty()) {
             val emptyBox = LinearLayout(this).apply {
                 tag = "dynamic_lookup_card"
@@ -354,6 +394,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
+        // Khi đang có từ khóa tìm kiếm, hiển thị thêm banner tóm tắt kết quả khớp nhất ở trên cùng
         if (q.isNotEmpty()) {
             wordsContainer.addView(buildSearchSummaryBanner(filtered.first(), rawQuery.trim(), filtered.size))
         }
@@ -363,6 +404,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Tạo thẻ banner tóm tắt kết quả tra cứu nhanh cho từ khớp nhất, kèm nút lưu nhanh vào Sổ tay SQLite.
+     */
     private fun buildSearchSummaryBanner(
         best: AppDatabaseHelper.WordRecord,
         query: String,
@@ -448,6 +492,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(10) }
+                // Ghi nhận từ vào Sổ tay cá nhân trong SQLite
                 setOnClickListener {
                     db.addWordToNotebook(best.id)
                     showAppNotice("Đã lưu '${best.word}' vào Sổ tay!")
@@ -461,6 +506,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         return card
     }
 
+    /**
+     * Tạo CardView hiển thị chi tiết một từ vựng (từ, IPA, nút phát âm TTS, bookmark SQLite, từ loại, nghĩa, mẹo nhớ).
+     */
     private fun buildWordCard(item: AppDatabaseHelper.WordRecord): CardView {
         val card = CardView(this).apply {
             tag = "dynamic_lookup_card"
@@ -541,6 +589,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
                 marginStart = dp(10)
             }
+            // Cập nhật trạng thái bookmark xuống SQLite
             setOnClickListener {
                 bookmarked = !bookmarked
                 db.updateWordBookmark(item.id, bookmarked)
@@ -619,6 +668,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         )
     }
 
+    /**
+     * Cập nhật giao diện tab bộ từ điển đang chọn (Tất cả, Anh-Việt, Nhật-Việt).
+     */
     private fun selectDictionaryTab(index: Int, showToast: Boolean) {
         val activeColor = Color.WHITE
         val inactiveColor = Color.parseColor("#64748B")
@@ -654,6 +706,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Chọn bộ lọc từ loại (POS) và render lại danh sách kết quả.
+     */
     private fun selectPosFilter(pos: String, activeChip: TextView) {
         selectedPosFilter = pos
         val chips = listOf(chipFilterAll, chipFilterNoun, chipFilterVerb, chipFilterAdj, chipFilterIdiom)
@@ -671,14 +726,21 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         renderFilteredWords(etSearchBox.text?.toString().orEmpty())
     }
 
+    /**
+     * Điền từ khóa vào ô tìm kiếm và kích hoạt lưu lịch sử tra cứu.
+     */
     private fun setSearchQuery(word: String) {
         etSearchBox.setText(word)
         etSearchBox.setSelection(word.length)
         performSearch(word)
     }
 
+    /**
+     * Lưu từ khóa vào lịch sử tìm kiếm SQLite và tải lại dữ liệu hiển thị.
+     */
     private fun performSearch(query: String) {
         val q = query.trim()
+        // Khi đang có từ khóa tìm kiếm, hiển thị thêm banner tóm tắt kết quả khớp nhất ở trên cùng
         if (q.isNotEmpty()) {
             db.addSearchHistory(q)
             loadOfflineData()
@@ -686,6 +748,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Phát âm từ vựng qua Android [TextToSpeech] theo giọng US/UK trong [OfflineSession].
+     */
     private fun speakWord(word: String) {
         if (isTtsReady && tts != null) {
             tts?.language = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -696,6 +761,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    /**
+     * Callback khi [TextToSpeech] khởi tạo xong; cấu hình ngôn ngữ theo [OfflineSession.voiceAccent].
+     */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -704,6 +772,9 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Dừng và giải phóng [TextToSpeech] khi Activity bị hủy.
+     */
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()

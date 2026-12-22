@@ -14,6 +14,10 @@ import com.example.eduprofile.R
  */
 object FloatingBottomNavHelper {
 
+    /**
+     * Áp dụng kiểu dáng kính mờ (glassmorphism) cho thanh điều hướng dưới [bottomNavContainer],
+     * gắn hiệu ứng nhấn cho từng tab và tự động chừa khoảng đệm đáy cho [scrollContainer] theo [systemBars].
+     */
     fun applyFloatingGlassStyle(
         bottomNavContainer: View,
         systemBars: Insets,
@@ -26,6 +30,7 @@ object FloatingBottomNavHelper {
         val padH = (6 * density).toInt()
         val padV = (8 * density).toInt()
 
+        // Thiết lập nền kính mờ, độ nổi (elevation) và bóng đổ màu tím nhẹ
         bottomNavContainer.setBackgroundResource(R.drawable.bg_bottom_nav_glass)
         bottomNavContainer.elevation = 16 * density
         bottomNavContainer.translationZ = 4 * density
@@ -34,6 +39,7 @@ object FloatingBottomNavHelper {
         bottomNavContainer.outlineSpotShadowColor = Color.parseColor("#4D4F46E5")
         bottomNavContainer.setPadding(padH, padV, padH, padV)
 
+        // Chỉ chạy hoạt ảnh trượt nội dung và nảy icon tab một lần duy nhất khi gắn style
         if (bottomNavContainer is ViewGroup) {
             val shouldAnimateActive = bottomNavContainer.tag != TAG_NAV_ANIMATED
             if (shouldAnimateActive) {
@@ -53,6 +59,7 @@ object FloatingBottomNavHelper {
             }
         }
 
+        // Cập nhật lề nổi hai bên và khoảng cách an toàn phía trên thanh điều hướng hệ thống
         (bottomNavContainer.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
             if (lp.leftMargin != marginH || lp.rightMargin != marginH || lp.bottomMargin != marginBottom) {
                 lp.setMargins(marginH, lp.topMargin, marginH, marginBottom)
@@ -60,6 +67,7 @@ object FloatingBottomNavHelper {
             }
         }
 
+        // Tự động tính padding đáy cho vùng cuộn để nội dung cuối không bị thanh điều hướng che khuất
         if (scrollContainer != null) {
             val topPad = if (applyTopInsetToScroll) systemBars.top else scrollContainer.paddingTop
             val fallbackBottomPad = (104 * density).toInt() + systemBars.bottom

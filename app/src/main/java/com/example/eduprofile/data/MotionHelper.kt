@@ -19,8 +19,13 @@ import com.example.eduprofile.R
  */
 object MotionHelper {
 
+    /**
+     * Khóa Intent dùng để truyền hướng chuyển tab (1: tiến, -1: lùi).
+     */
     private const val EXTRA_TAB_DIR = "EXTRA_TAB_DIR"
+    // Đường cong gia tốc mượt cho hiệu ứng xuất hiện thẻ (Ease Out Expo)
     private val easeOutExpo = PathInterpolator(0.16f, 1f, 0.3f, 1f)
+    // Đường cong chuyển động chuẩn mực kiểu Facebook/Instagram
     private val fbSmooth = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     /**

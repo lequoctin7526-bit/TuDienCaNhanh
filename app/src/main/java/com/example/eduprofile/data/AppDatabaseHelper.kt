@@ -15,6 +15,7 @@ import java.io.File
 class AppDatabaseHelper private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
 
+    /** Mô hình bản ghi người dùng lưu trong bảng `users`. */
     data class UserRecord(
         val id: Int,
         val fullname: String,
@@ -33,6 +34,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         val coverPath: String = ""
     )
 
+    /** Mô hình bản ghi từ vựng và thông số ôn tập SM-2 lưu trong bảng `words`. */
     data class WordRecord(
         val id: Int,
         val word: String,
@@ -63,6 +65,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         val reviewedAt: Long = 0L
     )
 
+    /** Thống kê tiến độ học từ vựng theo tuần (phân bổ CEFR, từ loại và chỉ số SM-2). */
     data class WeeklyWordStats(
         val addedInWeek: Int,
         val masteredInWeek: Int,
@@ -78,12 +81,14 @@ class AppDatabaseHelper private constructor(context: Context) :
         val posBreakdown: Map<String, Int>
     )
 
+    /** Mô hình gói từ vựng mẫu lưu trong bảng `study_packs`. */
     data class StudyPackRecord(
         val id: Int,
         val title: String,
         val isPublished: Boolean
     )
 
+    /** Mô hình báo lỗi từ vựng từ người dùng lưu trong bảng `issue_reports`. */
     data class IssueRecord(
         val id: Int,
         val word: String,
@@ -91,7 +96,12 @@ class AppDatabaseHelper private constructor(context: Context) :
         val isResolved: Boolean
     )
 
+    /**
+     * Khởi tạo cấu trúc 5 bảng SQLite (`users`, `words`, `search_history`, `study_packs`, `issue_reports`)
+     * và nạp dữ liệu mẫu ban đầu cho chế độ offline.
+     */
     override fun onCreate(db: SQLiteDatabase) {
+        // Tạo bảng users lưu thông tin tài khoản, vai trò, mục tiêu và tiến độ XP/Streak
         db.execSQL(
             """
             CREATE TABLE users (
@@ -114,6 +124,7 @@ class AppDatabaseHelper private constructor(context: Context) :
             """.trimIndent()
         )
 
+        // Tạo bảng words lưu kho từ điển, sổ tay cá nhân, trạng thái duyệt và thông số SM-2
         db.execSQL(
             """
             CREATE TABLE words (
@@ -148,6 +159,7 @@ class AppDatabaseHelper private constructor(context: Context) :
             """.trimIndent()
         )
 
+        // Tạo bảng search_history lưu lịch sử tra cứu gần nhất (tránh trùng lặp theo query)
         db.execSQL(
             """
             CREATE TABLE search_history (
@@ -158,6 +170,7 @@ class AppDatabaseHelper private constructor(context: Context) :
             """.trimIndent()
         )
 
+        // Tạo bảng study_packs lưu danh sách gói học liệu phục vụ Admin CMS
         db.execSQL(
             """
             CREATE TABLE study_packs (
@@ -168,6 +181,7 @@ class AppDatabaseHelper private constructor(context: Context) :
             """.trimIndent()
         )
 
+        // Tạo bảng issue_reports lưu các phản hồi/báo lỗi từ vựng của học viên
         db.execSQL(
             """
             CREATE TABLE issue_reports (
@@ -179,9 +193,13 @@ class AppDatabaseHelper private constructor(context: Context) :
             """.trimIndent()
         )
 
+        // Nạp dữ liệu mẫu mặc định ngay khi tạo database lần đầu
         seedInitialData(db)
     }
 
+    /**
+     * Nâng cấp schema SQLite an toàn qua từng phiên bản mà không làm mất dữ liệu hiện có.
+     */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             try {
@@ -203,10 +221,14 @@ class AppDatabaseHelper private constructor(context: Context) :
         recreateAllTables(db)
     }
 
+    /**
+     * Xử lý khi hạ phiên bản database bằng cách tạo lại toàn bộ bảng.
+     */
     override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         recreateAllTables(db)
     }
 
+    /** Xóa toàn bộ bảng cũ và khởi tạo lại schema cùng dữ liệu mẫu. */
     private fun recreateAllTables(db: SQLiteDatabase) {
         db.execSQL("DROP TABLE IF EXISTS users")
         db.execSQL("DROP TABLE IF EXISTS words")
@@ -225,6 +247,10 @@ class AppDatabaseHelper private constructor(context: Context) :
         }
     }
 
+    /**
+     * Nạp dữ liệu khởi tạo ban đầu gồm tài khoản mẫu, từ vựng sổ tay, từ điển mở rộng,
+     * lịch sử tìm kiếm, gói học và báo lỗi mẫu.
+     */
     private fun seedInitialData(db: SQLiteDatabase) {
         // 1. Seed default users
         insertUserRaw(db, "Học Viên", "user", "123456", "USER", "Trung cấp (B1 - B2)", 20, 10, 1, 1, 100, 0, 0)
@@ -482,6 +508,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         }
     }
 
+    /** Chèn trực tiếp một bản ghi người dùng mẫu vào bảng `users` khi seed/nâng cấp DB. */
     private fun insertUserRaw(
         db: SQLiteDatabase,
         fullname: String,
@@ -514,6 +541,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         db.insert("users", null, cv)
     }
 
+    /** Chèn trực tiếp một bản ghi từ vựng mẫu vào bảng `words` khi khởi tạo DB. */
     private fun seedWord(
         db: SQLiteDatabase,
         word: String,
@@ -574,6 +602,9 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     // ==================== USER OPERATIONS ====================
 
+    /**
+     * Xác thực đăng nhập offline bằng truy vấn tham số hóa trên bảng `users` (không phân biệt hoa/thường email).
+     */
     fun authenticateUser(email: String, password: String): UserRecord? {
         readableDatabase.rawQuery(
             "SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND password = ? LIMIT 1",
@@ -584,6 +615,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return null
     }
 
+    /**
+     * Tìm kiếm thông tin người dùng theo [email] trong bảng `users` (truy vấn tham số hóa).
+     */
     fun getUserByEmail(email: String): UserRecord? {
         readableDatabase.rawQuery(
             "SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1",
@@ -594,6 +628,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return null
     }
 
+    /**
+     * Lấy danh sách toàn bộ tài khoản người dùng (loại trừ tài khoản Khách Offline) cho màn hình quản trị.
+     */
     fun getAllManagedUsers(): List<UserRecord> {
         val list = ArrayList<UserRecord>()
         readableDatabase.rawQuery(
@@ -605,6 +642,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Đăng ký tài khoản học viên mới vào bảng `users`; trả về `false` nếu email đã tồn tại.
+     */
     fun registerUser(
         fullname: String,
         email: String,
@@ -630,23 +670,35 @@ class AppDatabaseHelper private constructor(context: Context) :
         return writableDatabase.insert("users", null, cv) != -1L
     }
 
+    /**
+     * Đổi mật khẩu cho tài khoản [email] sau khi xác thực mật khẩu cũ [oldPassword].
+     */
     fun updateUserPassword(email: String, oldPassword: String, newPassword: String): Boolean {
         val user = authenticateUser(email, oldPassword) ?: return false
         val cv = ContentValues().apply { put("password", newPassword) }
         return writableDatabase.update("users", cv, "id = ?", arrayOf(user.id.toString())) > 0
     }
 
+    /**
+     * Đặt lại mật khẩu trực tiếp trong chế độ offline cho tài khoản [email].
+     */
     fun resetPasswordOffline(email: String, newPassword: String): Boolean {
         val user = getUserByEmail(email) ?: return false
         val cv = ContentValues().apply { put("password", newPassword) }
         return writableDatabase.update("users", cv, "id = ?", arrayOf(user.id.toString())) > 0
     }
 
+    /**
+     * Khóa hoặc mở khóa tài khoản người dùng theo [userId] trong bảng `users`.
+     */
     fun toggleUserBlocked(userId: Int, blocked: Boolean) {
         val cv = ContentValues().apply { put("is_blocked", if (blocked) 1 else 0) }
         writableDatabase.update("users", cv, "id = ?", arrayOf(userId.toString()))
     }
 
+    /**
+     * Chuyển đổi qua lại vai trò `USER` / `ADMIN` cho tài khoản [userId] và trả về vai trò mới.
+     */
     fun toggleUserRole(userId: Int): String {
         var nextRole = "USER"
         readableDatabase.rawQuery("SELECT role FROM users WHERE id = ?", arrayOf(userId.toString())).use { c ->
@@ -660,6 +712,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return nextRole
     }
 
+    /**
+     * Cộng dồn điểm XP, số từ đã ôn hôm nay và cập nhật chuỗi Streak cho tài khoản [email].
+     */
     fun addUserProgress(email: String, xpDelta: Int, reviewedDelta: Int) {
         val user = getUserByEmail(email) ?: return
         val newToday = user.todayReviewed + reviewedDelta
@@ -674,6 +729,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         writableDatabase.update("users", cv, "id = ?", arrayOf(user.id.toString()))
     }
 
+    /** Ánh xạ dòng dữ liệu hiện tại của [Cursor] thành đối tượng [UserRecord]. */
     private fun readUser(c: android.database.Cursor): UserRecord = UserRecord(
         id = c.getInt(c.getColumnIndexOrThrow("id")),
         fullname = c.getString(c.getColumnIndexOrThrow("fullname")),
@@ -694,6 +750,9 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     // ==================== WORD OPERATIONS ====================
 
+    /**
+     * Lấy danh sách từ vựng đã lưu vào sổ tay cá nhân (`is_in_notebook = 1`), sắp xếp mới nhất trước.
+     */
     fun getNotebookWords(): List<WordRecord> {
         val list = ArrayList<WordRecord>()
         readableDatabase.rawQuery(
@@ -705,6 +764,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Lấy toàn bộ từ vựng đã được duyệt hoặc đang có trong sổ tay để phục vụ tra cứu offline.
+     */
     fun getDictionaryWords(): List<WordRecord> {
         val list = ArrayList<WordRecord>()
         readableDatabase.rawQuery(
@@ -716,6 +778,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Lấy danh sách từ vựng đóng góp đang chờ Admin duyệt (`approval_status = 'PENDING'`).
+     */
     fun getPendingWords(): List<WordRecord> {
         val list = ArrayList<WordRecord>()
         readableDatabase.rawQuery(
@@ -727,6 +792,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Tra cứu chính xác một từ vựng theo tên [wordName] (không phân biệt hoa/thường) bằng truy vấn tham số hóa.
+     */
     fun getWordByName(wordName: String): WordRecord? {
         readableDatabase.rawQuery(
             "SELECT * FROM words WHERE LOWER(word) = LOWER(?) LIMIT 1",
@@ -737,10 +805,16 @@ class AppDatabaseHelper private constructor(context: Context) :
         return null
     }
 
+    /**
+     * Lấy "Từ vựng của ngày" hiển thị trên màn hình chính (mặc định ưu tiên "Serendipity").
+     */
     fun getWordOfTheDay(): WordRecord? {
         return getWordByName("Serendipity") ?: getDictionaryWords().firstOrNull()
     }
 
+    /**
+     * Thêm từ vựng mới vào bảng `words` và tăng `word_count` cho người đóng góp nếu chưa trùng từ.
+     */
     fun addWord(
         word: String,
         phonetic: String,
@@ -794,21 +868,34 @@ class AppDatabaseHelper private constructor(context: Context) :
         return rowId
     }
 
+    /**
+     * Cập nhật trạng thái đánh dấu (bookmark) của từ vựng theo [wordId].
+     */
     fun updateWordBookmark(wordId: Int, isBookmarked: Boolean) {
         val cv = ContentValues().apply { put("is_bookmarked", if (isBookmarked) 1 else 0) }
         writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
     }
 
+    /**
+     * Cập nhật trạng thái đánh dấu (bookmark) của từ vựng theo tên [wordName].
+     */
     fun updateWordBookmarkByName(wordName: String, isBookmarked: Boolean) {
         val cv = ContentValues().apply { put("is_bookmarked", if (isBookmarked) 1 else 0) }
         writableDatabase.update("words", cv, "LOWER(word) = LOWER(?)", arrayOf(wordName.trim()))
     }
 
+    /**
+     * Cập nhật chủ đề (topic) phân loại của từ vựng theo [wordId].
+     */
     fun updateWordTopic(wordId: Int, topic: String) {
         val cv = ContentValues().apply { put("topic", topic) }
         writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
     }
 
+    /**
+     * Lưu kết quả ôn tập thuật toán lặp lại ngắt quãng SM-2 (`ease_factor`, `interval_days`, `repetitions`, `status`)
+     * và ghi nhận thời điểm ôn tập `reviewed_at`.
+     */
     fun updateWordSrs(wordId: Int, easeFactor: Float, intervalDays: Int, repetitions: Int, status: String) {
         val cv = ContentValues().apply {
             put("ease_factor", easeFactor)
@@ -820,11 +907,17 @@ class AppDatabaseHelper private constructor(context: Context) :
         writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
     }
 
+    /**
+     * Cập nhật trạng thái kiểm duyệt (`APPROVED` / `PENDING` / `REJECTED`) của từ vựng trong Admin CMS.
+     */
     fun setWordApprovalStatus(wordId: Int, status: String) {
         val cv = ContentValues().apply { put("approval_status", status) }
         writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
     }
 
+    /**
+     * Cập nhật họ tên, đường dẫn avatar và ảnh bìa cho tài khoản [email] trong bảng `users`.
+     */
     fun updateUserProfile(email: String, fullname: String, avatarPath: String, coverPath: String): Boolean {
         val cv = ContentValues().apply {
             put("fullname", fullname.trim())
@@ -834,11 +927,17 @@ class AppDatabaseHelper private constructor(context: Context) :
         return writableDatabase.update("users", cv, "LOWER(email) = ?", arrayOf(email.lowercase())) > 0
     }
 
+    /**
+     * Đánh dấu đưa một từ vựng có sẵn trong từ điển vào sổ tay cá nhân (`is_in_notebook = 1`).
+     */
     fun addWordToNotebook(wordId: Int): Boolean {
         val cv = ContentValues().apply { put("is_in_notebook", 1) }
         return writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString())) > 0
     }
 
+    /**
+     * Đếm số lượng từ vựng trong sổ tay đang cần ôn tập (chưa đạt trạng thái `MASTERED`).
+     */
     fun getDueReviewCount(): Int {
         readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM words WHERE is_in_notebook = 1 AND approval_status = 'APPROVED' AND status != 'MASTERED'",
@@ -848,6 +947,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         }
     }
 
+    /**
+     * Thống kê số lượng từ trong sổ tay theo 3 mức ghi nhớ: `(NEW, LEARNING, MASTERED)`.
+     */
     fun getMemoryCounts(): Triple<Int, Int, Int> {
         var newCount = 0
         var learningCount = 0
@@ -867,6 +969,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return Triple(newCount, learningCount, masteredCount)
     }
 
+    /**
+     * Đếm tổng số từ vựng hiện có trong sổ tay cá nhân.
+     */
     fun getNotebookWordCount(): Int {
         readableDatabase.rawQuery("SELECT COUNT(*) FROM words WHERE is_in_notebook = 1", null).use { c ->
             if (c.moveToFirst()) return c.getInt(0)
@@ -874,6 +979,10 @@ class AppDatabaseHelper private constructor(context: Context) :
         return 0
     }
 
+    /**
+     * Tổng hợp số liệu học tập trong tuần tính từ mốc [weekStartMs]: số từ thêm mới, đã thuộc,
+     * chỉ số SM-2 trung bình và phân bố theo trình độ CEFR / từ loại.
+     */
     fun getWeeklyWordStats(weekStartMs: Long): WeeklyWordStats {
         val words = getNotebookWords()
         var addedInWeek = 0
@@ -930,6 +1039,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         )
     }
 
+    /**
+     * Đếm số lượt ôn tập mỗi ngày trong 7 ngày của tuần tính từ [weekStartMs] để vẽ biểu đồ.
+     */
     fun getWeeklyDailyReviewCounts(weekStartMs: Long): IntArray {
         val counts = IntArray(7)
         val dayMs = 86_400_000L
@@ -948,6 +1060,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         return counts
     }
 
+    /** Ánh xạ dòng dữ liệu hiện tại của [Cursor] thành đối tượng [WordRecord]. */
     private fun readWord(c: android.database.Cursor): WordRecord {
         val synRaw = c.getString(c.getColumnIndexOrThrow("synonyms")).orEmpty()
         val antRaw = c.getString(c.getColumnIndexOrThrow("antonyms")).orEmpty()
@@ -986,6 +1099,9 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     // ==================== SEARCH HISTORY ====================
 
+    /**
+     * Lấy tối đa [limit] từ khóa tra cứu gần đây nhất từ bảng `search_history`.
+     */
     fun getRecentSearches(limit: Int = 6): List<String> {
         val list = ArrayList<String>()
         readableDatabase.rawQuery(
@@ -997,6 +1113,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Lưu hoặc cập nhật thời gian tra cứu từ khóa [query] vào bảng `search_history`.
+     */
     fun addSearchHistory(query: String) {
         val q = query.trim()
         if (q.isEmpty()) return
@@ -1007,12 +1126,18 @@ class AppDatabaseHelper private constructor(context: Context) :
         writableDatabase.insertWithOnConflict("search_history", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /**
+     * Xóa toàn bộ lịch sử tra cứu trong bảng `search_history`.
+     */
     fun clearSearchHistory() {
         writableDatabase.delete("search_history", null, null)
     }
 
     // ==================== ADMIN CMS: PACKS & ISSUES ====================
 
+    /**
+     * Lấy danh sách gói từ vựng mẫu trong bảng `study_packs` cho Admin CMS.
+     */
     fun getStudyPacks(): List<StudyPackRecord> {
         val list = ArrayList<StudyPackRecord>()
         readableDatabase.rawQuery("SELECT * FROM study_packs ORDER BY id ASC", null).use { c ->
@@ -1029,11 +1154,17 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Bật hoặc tắt trạng thái phát hành (`is_published`) của gói từ vựng [packId].
+     */
     fun setStudyPackPublished(packId: Int, published: Boolean) {
         val cv = ContentValues().apply { put("is_published", if (published) 1 else 0) }
         writableDatabase.update("study_packs", cv, "id = ?", arrayOf(packId.toString()))
     }
 
+    /**
+     * Lấy danh sách các báo lỗi từ vựng từ bảng `issue_reports`.
+     */
     fun getIssueReports(): List<IssueRecord> {
         val list = ArrayList<IssueRecord>()
         readableDatabase.rawQuery("SELECT * FROM issue_reports ORDER BY id ASC", null).use { c ->
@@ -1051,6 +1182,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         return list
     }
 
+    /**
+     * Đánh dấu đã xử lý xong báo lỗi có mã [issueId].
+     */
     fun resolveIssueReport(issueId: Int) {
         val cv = ContentValues().apply { put("is_resolved", 1) }
         writableDatabase.update("issue_reports", cv, "id = ?", arrayOf(issueId.toString()))
@@ -1058,10 +1192,15 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     // ==================== OFFLINE EXPORT BACKUP (.CSV / .JSON) ====================
 
+    /**
+     * Xuất toàn bộ từ vựng trong từ điển ra file CSV (`TuDienCaNhan_Offline_Backup.csv`) tại [targetDir]
+     * kèm BOM UTF-8 để mở chuẩn tiếng Việt trên Excel; trả về cặp `(File, số lượng từ)`.
+     */
     fun exportWordsToCsv(targetDir: File): Pair<File, Int> {
         if (!targetDir.exists()) targetDir.mkdirs()
         val file = File(targetDir, "TuDienCaNhan_Offline_Backup.csv")
         val words = getDictionaryWords()
+        // Thêm ký tự BOM (\uFEFF) đầu file để Excel nhận diện đúng mã hóa UTF-8 tiếng Việt
         val sb = StringBuilder("\uFEFFword,phonetic,pos,cefr,topic,meaning,status,ease_factor,interval_days,repetitions\n")
         words.forEach { w ->
             sb.append(csvEscape(w.word)).append(',')
@@ -1079,6 +1218,10 @@ class AppDatabaseHelper private constructor(context: Context) :
         return file to words.size
     }
 
+    /**
+     * Xuất toàn bộ từ vựng và thông số SM-2 ra file JSON (`SRS_Vocabulary_Offline.json`) tại [targetDir];
+     * trả về cặp `(File, số lượng từ)`.
+     */
     fun exportWordsToJson(targetDir: File): Pair<File, Int> {
         if (!targetDir.exists()) targetDir.mkdirs()
         val file = File(targetDir, "SRS_Vocabulary_Offline.json")
@@ -1107,6 +1250,7 @@ class AppDatabaseHelper private constructor(context: Context) :
         return file to words.size
     }
 
+    /** Bọc chuỗi trong dấu ngoặc kép và escape dấu `"` theo chuẩn CSV. */
     private fun csvEscape(value: String): String {
         val escaped = value.replace("\"", "\"\"")
         return "\"$escaped\""
@@ -1119,6 +1263,9 @@ class AppDatabaseHelper private constructor(context: Context) :
         @Volatile
         private var instance: AppDatabaseHelper? = null
 
+        /**
+         * Trả về thể hiện Singleton duy nhất của [AppDatabaseHelper] (an toàn đa luồng).
+         */
         fun getInstance(context: Context): AppDatabaseHelper {
             return instance ?: synchronized(this) {
                 instance ?: AppDatabaseHelper(context).also { instance = it }

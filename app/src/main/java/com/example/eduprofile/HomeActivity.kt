@@ -27,6 +27,15 @@ import com.example.eduprofile.data.OfflineSession
 import com.example.eduprofile.data.ProfileMediaHelper
 import java.util.Locale
 
+/**
+ * Màn hình Trang chủ (Home) của ứng dụng từ điển Offline.
+ *
+ * Chức năng chính:
+ * - Đọc thông tin người dùng, mục tiêu ngày và "Từ của ngày" (Word of the Day) từ SQLite ([AppDatabaseHelper])
+ *   kết hợp phiên đăng nhập cục bộ ([OfflineSession] - SharedPreferences).
+ * - Hỗ trợ tìm kiếm nhanh, chuyển tab bộ từ điển, mở quét Camera (xin quyền `CAMERA`),
+ *   phát âm Offline qua Android [TextToSpeech] (TTS) và điều hướng các tính năng học tập.
+ */
 class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var mainRoot: View
@@ -82,6 +91,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var wotdWord = "Serendipity"
     private var isWotdBookmarked = true
 
+    // Launcher xin quyền Camera: lưu trạng thái vào OfflineSession (SharedPreferences) và mở CameraScannerActivity nếu được cấp
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -94,6 +104,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Khởi tạo giao diện, kết nối SQLite ([AppDatabaseHelper]), phiên [OfflineSession] và engine TTS.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -111,11 +124,17 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
+    /**
+     * Làm mới dữ liệu trang chủ mỗi khi quay lại màn hình (ví dụ sau khi thêm từ, ôn tập hoặc sửa hồ sơ).
+     */
     override fun onResume() {
         super.onResume()
         refreshOfflineData()
     }
 
+    /**
+     * Ánh xạ các thành phần giao diện từ layout `activity_home`.
+     */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -159,6 +178,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /**
+     * Cấu hình Edge-to-Edge và căn lề theo system bars cho thanh điều hướng nổi phía dưới.
+     */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -173,7 +195,13 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Làm mới dữ liệu trang chủ từ SQLite và SharedPreferences ([OfflineSession]):
+     * - Hiển thị tên, avatar, tổng số từ trong sổ tay và mục tiêu hàng ngày.
+     * - Nạp "Từ của ngày" (Word of the Day) cùng trạng thái bookmark hiện tại.
+     */
     private fun refreshOfflineData() {
+        // Đọc thông tin người dùng hiện tại từ SQLite (fallback về OfflineSession nếu chưa có)
         val user = db.getUserByEmail(session.currentUserEmail)
         val displayName = user?.fullname ?: session.currentUserName
         val dailyGoal = user?.dailyGoal ?: 20
@@ -182,6 +210,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvGreetingSub.text = "Offline SQLite • $totalWords từ trong kho • Mục tiêu $dailyGoal từ/ngày"
         ProfileMediaHelper.applyAvatar(ivUserAvatar, user?.avatarPath.orEmpty())
 
+        // Nạp "Từ của ngày" từ SQLite và cập nhật giao diện thẻ WOTD
         val wotd = db.getWordOfTheDay()
         if (wotd != null) {
             wotdWord = wotd.word
@@ -195,6 +224,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Gán sự kiện tương tác cho menu, tab từ điển, tìm kiếm, quick actions, TTS, bookmark và bottom navigation.
+     */
     private fun setEvent() {
         btnMenu.setOnClickListener {
             startActivity(Intent(this, MenuActivity::class.java))
@@ -222,6 +254,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             showAppNotice("Tính năng nhận diện giọng nói đang dùng bộ từ điển Offline")
         }
 
+        // Yêu cầu quyền Camera trước khi mở màn hình quét từ
         btnCameraSearch.setOnClickListener {
             CameraPermissionHelper.requestCameraAndOpenScanner(this, session, requestCameraPermission)
         }
@@ -261,6 +294,7 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
 
         // Bookmark toggle persisted in SQLite
+        // Đảo trạng thái lưu từ của ngày và ghi xuống SQLite
         btnBookmarkWotd.setOnClickListener {
             isWotdBookmarked = !isWotdBookmarked
             db.updateWordBookmarkByName(wotdWord, isWotdBookmarked)
@@ -308,6 +342,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Cập nhật trạng thái chọn cho các tab bộ từ điển (Tất cả, Anh-Việt, Nhật-Việt, Hàn-Việt).
+     */
     private fun selectDictionaryTab(index: Int, showToast: Boolean) {
         val activeColor = Color.WHITE
         val inactiveColor = Color.parseColor("#64748B")
@@ -344,6 +381,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Lưu từ khóa vào lịch sử tìm kiếm trong SQLite và chuyển sang [LookupActivity] để hiển thị kết quả.
+     */
     private fun performSearch(query: String) {
         val q = query.trim()
         if (q.isNotEmpty()) {
@@ -357,6 +397,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Phát âm từ vựng bằng Android [TextToSpeech] theo giọng US hoặc UK.
+     */
     private fun speakWord(word: String, locale: Locale) {
         if (isTtsReady && tts != null) {
             tts?.language = locale
@@ -365,6 +408,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showAppNotice("Phát âm Offline [${locale.country}]: $word")
     }
 
+    /**
+     * Callback khi [TextToSpeech] khởi tạo xong; thiết lập giọng mặc định đọc từ [OfflineSession.voiceAccent].
+     */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val defaultLocale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -373,6 +419,9 @@ class HomeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Giải phóng tài nguyên [TextToSpeech] khi Activity bị hủy.
+     */
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()

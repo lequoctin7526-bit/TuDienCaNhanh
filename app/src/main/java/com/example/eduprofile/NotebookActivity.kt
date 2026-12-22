@@ -19,31 +19,37 @@ import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.example.eduprofile.data.MotionHelper
 
+/**
+ * Màn hình Sổ tay từ vựng cá nhân (100% Offline):
+ * - Đọc danh sách từ vựng trong sổ tay từ SQLite ([AppDatabaseHelper.getNotebookWords]).
+ * - Hỗ trợ lọc theo chủ đề (IT, Giao tiếp, IELTS, Idioms) và trạng thái học (`ALL`, `NEW`, `LEARNING`, `MASTERED`).
+ * - Cho phép thêm từ mới qua [AddWordActivity] hoặc mở chi tiết từ qua [WordDetailActivity].
+ */
 class NotebookActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
     private lateinit var bottomNavContainer: LinearLayout
     private lateinit var btnAddWord: FrameLayout
 
-    // Topic Cards
+    // Thẻ chủ đề (Bộ sưu tập)
     private lateinit var topicCardIT: LinearLayout
     private lateinit var topicCardComm: LinearLayout
     private lateinit var topicCardIELTS: LinearLayout
     private lateinit var topicCardIdioms: LinearLayout
 
-    // Filter Chips
+    // Chip lọc theo trạng thái học
     private lateinit var chipFilterAll: TextView
     private lateinit var chipFilterNew: TextView
     private lateinit var chipFilterLearning: TextView
     private lateinit var chipFilterMastered: TextView
 
-    // Static Vocab Placeholder Cards + Container
+    // Các thẻ mẫu tĩnh trong XML và container chứa danh sách từ động
     private lateinit var cardVocab1: LinearLayout
     private lateinit var cardVocab2: LinearLayout
     private lateinit var cardVocab3: LinearLayout
     private lateinit var vocabListContainer: LinearLayout
 
-    // Bottom Navigation
+    // Thanh điều hướng dưới cùng
     private lateinit var navHome: LinearLayout
     private lateinit var navLookup: LinearLayout
     private lateinit var navNotebook: LinearLayout
@@ -56,6 +62,7 @@ class NotebookActivity : AppCompatActivity() {
     private var selectedTopic: String? = null
     private var selectedStatus: String = "ALL"
 
+    /** Khởi tạo màn hình, kết nối SQLite và nạp danh sách từ vựng trong sổ tay. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -69,11 +76,13 @@ class NotebookActivity : AppCompatActivity() {
         loadOfflineWords()
     }
 
+    /** Tải lại danh sách từ từ SQLite mỗi khi quay lại màn hình (đảm bảo đồng bộ sau khi thêm/sửa từ). */
     override fun onResume() {
         super.onResume()
         loadOfflineWords()
     }
 
+    /** Ánh xạ các View từ layout `activity_notebook.xml`. */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -102,6 +111,7 @@ class NotebookActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /** Thiết lập khoảng đệm thanh hệ thống và kiểu thanh điều hướng nổi. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -114,6 +124,7 @@ class NotebookActivity : AppCompatActivity() {
         }
     }
 
+    /** Gán sự kiện thêm từ mới, lọc theo chủ đề/trạng thái và chuyển tab điều hướng. */
     private fun setEvent() {
         btnAddWord.setOnClickListener {
             startActivity(Intent(this, AddWordActivity::class.java))
@@ -177,6 +188,7 @@ class NotebookActivity : AppCompatActivity() {
         }
     }
 
+    /** Đọc danh sách từ sổ tay từ SQLite, cập nhật số lượng trên các chip/thẻ chủ đề và vẽ lại danh sách. */
     private fun loadOfflineWords() {
         notebookWords = db.getNotebookWords()
 
@@ -197,12 +209,14 @@ class NotebookActivity : AppCompatActivity() {
         renderFilteredWords()
     }
 
+    /** Cập nhật nhãn đếm số từ hiển thị trên từng thẻ chủ đề. */
     private fun updateTopicCardBadge(card: LinearLayout, count: Int) {
         val headerRow = card.getChildAt(0) as? LinearLayout
         val badgeTv = headerRow?.getChildAt(2) as? TextView
         badgeTv?.text = "$count từ"
     }
 
+    /** Bật/tắt bộ lọc theo chủ đề khi người dùng chạm vào thẻ bộ sưu tập. */
     private fun toggleTopic(topicKey: String, clickedCard: LinearLayout) {
         val topicCards = listOf(topicCardIT, topicCardComm, topicCardIELTS, topicCardIdioms)
         if (selectedTopic == topicKey) {
@@ -227,6 +241,7 @@ class NotebookActivity : AppCompatActivity() {
         renderFilteredWords()
     }
 
+    /** Kiểm tra tên chủ đề trong SQLite có khớp với mã nhóm chủ đề đang chọn hay không. */
     private fun matchTopicKey(topic: String, key: String): Boolean {
         val t = topic.lowercase()
         return when (key) {
@@ -238,11 +253,13 @@ class NotebookActivity : AppCompatActivity() {
         }
     }
 
+    /** Lọc danh sách từ theo chủ đề và trạng thái hiện tại, sau đó tạo các thẻ hiển thị động. */
     private fun renderFilteredWords() {
         cardVocab1.visibility = View.GONE
         cardVocab2.visibility = View.GONE
         cardVocab3.visibility = View.GONE
 
+        // Xóa các thẻ từ động đã thêm ở lần render trước
         for (i in vocabListContainer.childCount - 1 downTo 0) {
             val child = vocabListContainer.getChildAt(i)
             if (child.tag == "dynamic_notebook_card") {
@@ -274,6 +291,7 @@ class NotebookActivity : AppCompatActivity() {
         }
     }
 
+    /** Tạo giao diện thẻ từ vựng động (từ, loại từ, trạng thái, nghĩa, chủ đề, chu kỳ lặp lại SRS). */
     private fun buildNotebookCard(item: AppDatabaseHelper.WordRecord): LinearLayout {
         val card = LinearLayout(this).apply {
             tag = "dynamic_notebook_card"
@@ -377,6 +395,7 @@ class NotebookActivity : AppCompatActivity() {
         return card
     }
 
+    /** Đổi trạng thái giao diện (màu nền/chữ) cho chip lọc trạng thái đang được chọn. */
     private fun selectStatusFilter(activeChip: TextView) {
         val chips = listOf(chipFilterAll, chipFilterNew, chipFilterLearning, chipFilterMastered)
         for (chip in chips) {
@@ -390,5 +409,6 @@ class NotebookActivity : AppCompatActivity() {
         }
     }
 
+    /** Quy đổi đơn vị dp sang pixel theo mật độ màn hình. */
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

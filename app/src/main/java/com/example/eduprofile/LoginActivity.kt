@@ -44,6 +44,7 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var db: AppDatabaseHelper
     private lateinit var session: OfflineSession
 
+    /** Khởi tạo màn hình, áp dụng chế độ Sáng/Tối từ SharedPreferences và kết nối SQLite. */
     override fun onCreate(savedInstanceState: Bundle?) {
         session = OfflineSession(this)
         AppCompatDelegate.setDefaultNightMode(
@@ -77,6 +78,7 @@ class LoginActivity : AppCompatActivity() {
         tvRegister = findViewById(R.id.tvRegister)
     }
 
+    /** Thiết lập khoảng đệm an toàn cho thanh trạng thái và thanh điều hướng hệ thống. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -113,6 +115,7 @@ class LoginActivity : AppCompatActivity() {
 
         var isValid = true
 
+        // Kiểm tra dữ liệu đầu vào rỗng
         if (email.isEmpty()) {
             tilEmail.error = getString(R.string.err_empty_email)
             isValid = false
@@ -129,6 +132,7 @@ class LoginActivity : AppCompatActivity() {
 
         if (!isValid) return
 
+        // Kiểm tra tài khoản tồn tại và trạng thái bị khóa trong SQLite
         val existingUser = db.getUserByEmail(email)
         if (existingUser == null) {
             tilEmail.error = "Không tìm thấy tài khoản trong dữ liệu Offline"
@@ -140,6 +144,7 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
+        // Xác thực mật khẩu và lưu phiên đăng nhập vào SharedPreferences
         val authedUser = db.authenticateUser(email, password)
         if (authedUser == null) {
             tilPassword.error = "Mật khẩu không chính xác"
@@ -154,6 +159,7 @@ class LoginActivity : AppCompatActivity() {
             remember = cbRememberMe.isChecked
         )
 
+        // Điều hướng theo quyền ADMIN hoặc USER
         if (effectiveRole == "ADMIN") {
             showAppNotice("Đăng nhập thành công với quyền Quản trị viên (Offline) 🛡️")
             startActivity(Intent(this, AdminCmsActivity::class.java))

@@ -31,6 +31,12 @@ import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 
+/**
+ * Màn hình Thống kê học tập (Offline):
+ * - Đọc dữ liệu chuỗi ngày học (Streak), phân bố trí nhớ SM-2, biểu đồ ôn tập 7 ngày và chi tiết từ vựng từ SQLite ([AppDatabaseHelper]).
+ * - Lấy email người dùng hiện tại từ [OfflineSession] (SharedPreferences).
+ * - Hỗ trợ lọc danh sách từ vựng theo trạng thái thuộc/chưa thuộc hoặc thêm mới trong tuần.
+ */
 class StatsActivity : AppCompatActivity() {
 
     private lateinit var mainRoot: View
@@ -150,6 +156,7 @@ class StatsActivity : AppCompatActivity() {
         Pair("Chủ nhật", 0)
     )
 
+    /** Khởi tạo Activity, kết nối SQLite/SharedPreferences, nạp dữ liệu thống kê và chạy animation. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -165,6 +172,7 @@ class StatsActivity : AppCompatActivity() {
         startAnimations()
     }
 
+    /** Ánh xạ toàn bộ thành phần giao diện từ layout `activity_stats.xml`. */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainStats)
         scrollContainer = findViewById(R.id.scrollContainer)
@@ -249,6 +257,7 @@ class StatsActivity : AppCompatActivity() {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /** Thiết lập khoảng đệm an toàn cho thanh trạng thái và thanh điều hướng nổi. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -262,11 +271,13 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    /** Làm mới toàn bộ số liệu thống kê mỗi khi quay lại màn hình. */
     override fun onResume() {
         super.onResume()
         bindData()
     }
 
+    /** Tính mốc thời gian 00:00:00 ngày Thứ Hai của tuần hiện tại (theo mili-giây). */
     private fun computeWeekStartMs(): Long {
         val cal = Calendar.getInstance().apply {
             firstDayOfWeek = Calendar.MONDAY
@@ -279,8 +290,13 @@ class StatsActivity : AppCompatActivity() {
         return cal.timeInMillis
     }
 
+    /**
+     * Truy vấn SQLite để cập nhật Streak, biểu đồ 7 ngày, thanh phân bố trí nhớ SM-2,
+     * các chỉ số tổng hợp và danh sách từ vựng theo bộ lọc hiện tại.
+     */
     private fun bindData() {
         weekStartMs = computeWeekStartMs()
+        // Đọc thông tin streak và mục tiêu ngày của người dùng từ SQLite
         val user = db.getUserByEmail(session.currentUserEmail)
         if (user != null) {
             streakDays = user.streakDays
@@ -289,6 +305,7 @@ class StatsActivity : AppCompatActivity() {
             todayTarget = user.dailyGoal
         }
 
+        // Quy đổi DAY_OF_WEEK (CN=1..T7=7) sang chỉ số mảng 0..6 (Thứ 2 = 0 .. Chủ nhật = 6)
         val todayIndex = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
         val dailyCounts = db.getWeeklyDailyReviewCounts(weekStartMs)
         dailyCounts[todayIndex] = maxOf(dailyCounts[todayIndex], todayReviewed)
@@ -298,6 +315,7 @@ class StatsActivity : AppCompatActivity() {
         }
         updateWeeklyChartBars(dailyCounts, todayIndex)
 
+        // Đọc số lượng từ Mới / Đang nhớ / Đã thuộc để cập nhật thanh phân bố
         val (n, l, m) = db.getMemoryCounts()
         countNew = n
         countLearning = l
@@ -349,6 +367,9 @@ class StatsActivity : AppCompatActivity() {
         applyWordFilter(currentWordFilter)
     }
 
+    /**
+     * Cập nhật chiều cao và màu sắc cho 7 cột biểu đồ ôn tập trong tuần; làm nổi bật cột [todayIndex].
+     */
     private fun updateWeeklyChartBars(dailyCounts: IntArray, todayIndex: Int) {
         val bars = listOf(barMon, barTue, barWed, barThu, barFri, barSat, barSun)
         val valTvs = listOf(tvValMon, tvValTue, tvValWed, tvValThu, tvValFri, tvValSat, tvValSun)
@@ -378,6 +399,7 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    /** Cập nhật tỉ lệ trọng số (`weight`) cho 3 đoạn của thanh phân bố trí nhớ SM-2. */
     private fun updateStackedMemoryBar(newCount: Int, learningCount: Int, masteredCount: Int) {
         val total = (newCount + learningCount + masteredCount).coerceAtLeast(1)
         (barSegmentNew.parent as? LinearLayout)?.weightSum = total.toFloat()
@@ -392,6 +414,10 @@ class StatsActivity : AppCompatActivity() {
         setWeight(barSegmentMastered, masteredCount)
     }
 
+    /**
+     * Áp dụng bộ lọc [filter] cho danh sách từ vựng (`ALL`, `WEEK_ADDED`, `WEEK_MASTERED`,
+     * `WEEK_NOT_MASTERED`, `MASTERED`, `NOT_MASTERED`), cập nhật giao diện chip và render lại danh sách.
+     */
     private fun applyWordFilter(filter: String) {
         currentWordFilter = filter
         val chips = listOf(
@@ -422,6 +448,7 @@ class StatsActivity : AppCompatActivity() {
         renderWordBreakdownList(filtered)
     }
 
+    /** Tạo động các thẻ hiển thị từng từ vựng kèm trạng thái ghi nhớ và thông số SM-2. */
     private fun renderWordBreakdownList(words: List<AppDatabaseHelper.WordRecord>) {
         listWordStatsContainer.removeAllViews()
         val d = resources.displayMetrics.density
@@ -523,6 +550,7 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    /** Gán sự kiện chạm cho các thẻ thống kê, chip lọc từ, cột biểu đồ 7 ngày và Bottom Navigation. */
     private fun setEvent() {
         cardStreak.setOnClickListener {
             showAppNotice("🔥 Bạn đang duy trì chuỗi học tập $streakDays ngày liên tục (Offline SQLite)!")
@@ -597,6 +625,7 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    /** Chạy hiệu ứng đếm số ngày Streak, nhịp thở ngọn lửa và mọc cột biểu đồ 7 ngày. */
     private fun startAnimations() {
         ((scrollContainer as? ViewGroup)?.getChildAt(0) as? ViewGroup)?.let {
             MotionHelper.staggerChildren(it)
@@ -632,6 +661,7 @@ class StatsActivity : AppCompatActivity() {
         }
     }
 
+    /** Hủy các animator đang chạy để tránh rò rỉ bộ nhớ khi thoát Activity. */
     override fun onDestroy() {
         daysAnimator?.cancel()
         flamePulseAnimator?.cancel()

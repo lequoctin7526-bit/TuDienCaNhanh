@@ -50,6 +50,7 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var db: AppDatabaseHelper
     private lateinit var session: OfflineSession
 
+    /** Khởi tạo màn hình, kết nối SQLite và SharedPreferences. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -83,6 +84,7 @@ class RegisterActivity : AppCompatActivity() {
         btnRegister = findViewById(R.id.btnRegister)
     }
 
+    /** Thiết lập khoảng đệm an toàn cho thanh trạng thái và thanh điều hướng hệ thống. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -122,6 +124,7 @@ class RegisterActivity : AppCompatActivity() {
 
         var isValid = true
 
+        // Kiểm tra hợp lệ họ tên, email, mật khẩu, xác nhận mật khẩu và điều khoản
         if (fullname.isEmpty()) {
             tilFullname.error = getString(R.string.err_empty_fullname)
             isValid = false
@@ -157,11 +160,13 @@ class RegisterActivity : AppCompatActivity() {
 
         if (!isValid) return
 
+        // Kiểm tra trùng email trong bảng `users` (SQLite)
         if (db.getUserByEmail(email) != null) {
             tilEmail.error = "Email này đã được đăng ký trong hệ thống Offline"
             return
         }
 
+        // Đọc trình độ và mục tiêu số từ mỗi ngày từ các Chip đã chọn
         val selectedLevelId = cgLevel.checkedChipId
         val selectedLevel = if (selectedLevelId != View.NO_ID) {
             findViewById<Chip>(selectedLevelId)?.text?.toString().orEmpty()
@@ -173,6 +178,7 @@ class RegisterActivity : AppCompatActivity() {
         } else "20 từ / ngày"
         val dailyGoal = selectedGoalText.filter { it.isDigit() }.toIntOrNull() ?: 20
 
+        // Ghi tài khoản mới vào SQLite rồi lưu phiên đăng nhập vào SharedPreferences
         val created = db.registerUser(
             fullname = fullname,
             email = email,
