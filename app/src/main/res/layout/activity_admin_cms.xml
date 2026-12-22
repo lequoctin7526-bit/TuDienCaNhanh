@@ -5,7 +5,7 @@
     android:id="@+id/mainAdminCms"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?android:attr/windowBackground"
     tools:context=".AdminCmsActivity">
 
     <!-- Scrollable Main Content -->
@@ -62,7 +62,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/title_admin_cms"
-                            android:textColor="#1E293B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="18sp"
                             android:textStyle="bold" />
 
@@ -87,7 +87,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/subtitle_admin_cms"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -139,7 +139,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/admin_kpi_students_title"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11.5sp" />
 
                         <ImageView
@@ -191,7 +191,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/admin_kpi_dict_title"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11.5sp" />
 
                         <ImageView
@@ -279,7 +279,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/admin_kpi_pending_sub"
-                        android:textColor="#94A3B8"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10.5sp" />
                 </LinearLayout>
 
@@ -333,7 +333,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/admin_kpi_reports_sub"
-                        android:textColor="#94A3B8"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="10.5sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -373,7 +373,7 @@
                     android:gravity="center"
                     android:paddingVertical="9dp"
                     android:text="Học viên (4)"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
                 <TextView
@@ -388,7 +388,7 @@
                     android:gravity="center"
                     android:paddingVertical="9dp"
                     android:text="@string/admin_tab_packs_issues"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -414,7 +414,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="ĐÓNG GÓP CHỜ PHÊ DUYỆT (3)"
-                        android:textColor="#475569"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -533,7 +533,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Đóng góp bởi: xuanhoa.dev@tdc.edu.vn • 10 phút trước"
-                            android:textColor="#94A3B8"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
 
                         <TextView
@@ -665,7 +665,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Đóng góp bởi: nguyen.le@tdc.edu.vn • 2 giờ trước"
-                            android:textColor="#94A3B8"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
 
                         <TextView
@@ -797,7 +797,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Đóng góp bởi: quang.tran@tdc.edu.vn • 1 ngày trước"
-                            android:textColor="#94A3B8"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
 
                         <TextView
@@ -874,7 +874,7 @@
                         android:layout_height="18dp"
                         android:contentDescription="@string/hint_search_instant"
                         android:src="@drawable/ic_search"
-                        app:tint="#94A3B8" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <EditText
                         android:id="@+id/etSearchStudent"
@@ -885,8 +885,8 @@
                         android:hint="@string/admin_search_student_hint"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
-                        android:textColor="#1E293B"
-                        android:textColorHint="#94A3B8"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 
@@ -957,7 +957,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="xuanhoa.dev@tdc.edu.vn"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -1065,7 +1065,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="admin@cassavas.edu.vn"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -1173,7 +1173,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="nguyen.le@tdc.edu.vn"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -1239,7 +1239,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/admin_sec_packs_title"
-                    android:textColor="#475569"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -1273,7 +1273,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:text="Chứng chỉ quốc tế • 600 từ • 1240 lượt tải"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -1322,7 +1322,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:text="Công nghệ thông tin • 350 từ • 890 lượt tải"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -1371,7 +1371,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:text="Tiếng Nhật • 420 từ • 410 lượt tải"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -1385,7 +1385,7 @@
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
                         android:text="@string/admin_status_draft"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1455,7 +1455,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Người báo: xuanhoa.dev@tdc.edu.vn"
-                        android:textColor="#94A3B8"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -1513,7 +1513,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="Người báo: nguyen.le@tdc.edu.vn"
-                        android:textColor="#94A3B8"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -1527,7 +1527,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#FAFAFC"
+        android:background="?attr/colorSurface"
         android:baselineAligned="false"
         android:elevation="12dp"
         android:gravity="center_vertical"
@@ -1552,14 +1552,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/qa_lookup"
                 android:src="@drawable/ic_nav_search"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/qa_lookup"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -1580,14 +1580,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/qa_notebook"
                 android:src="@drawable/ic_nav_notebook"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/qa_notebook"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -1608,14 +1608,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/qa_srs"
                 android:src="@drawable/ic_nav_srs"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/qa_srs"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 
@@ -1636,14 +1636,14 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/nav_stats"
                 android:src="@drawable/ic_nav_stats"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_stats"
-                android:textColor="#64748B"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10.5sp" />
         </LinearLayout>
 

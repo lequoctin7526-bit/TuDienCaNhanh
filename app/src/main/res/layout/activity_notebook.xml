@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_page">
+    android:background="?android:attr/windowBackground">
 
     <!-- Top Header Bar -->
     <LinearLayout
@@ -33,7 +33,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/title_notebook"
-                android:textColor="#1F2937"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/subtitle_notebook"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -150,7 +150,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/topic_it"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -161,7 +161,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/topic_it_sub"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -215,7 +215,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/topic_comm"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -226,7 +226,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/topic_comm_sub"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -288,7 +288,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/topic_ielts"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -299,7 +299,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/topic_ielts_sub"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -353,7 +353,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/topic_idioms"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -364,7 +364,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/topic_idioms_sub"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -415,7 +415,7 @@
                         android:paddingEnd="14dp"
                         android:paddingBottom="8dp"
                         android:text="@string/filter_notebook_new"
-                        android:textColor="#4B5563"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -433,7 +433,7 @@
                         android:paddingEnd="14dp"
                         android:paddingBottom="8dp"
                         android:text="@string/filter_notebook_learning"
-                        android:textColor="#4B5563"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -450,7 +450,7 @@
                         android:paddingEnd="14dp"
                         android:paddingBottom="8dp"
                         android:text="@string/filter_notebook_mastered"
-                        android:textColor="#4B5563"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -481,7 +481,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/wotd_word"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -540,7 +540,7 @@
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="2dp"
                     android:text="@string/wotd_meaning"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <!-- Footer Row: Topic Label + SRS Review Info -->
@@ -556,7 +556,7 @@
                         android:layout_height="14dp"
                         android:contentDescription="@string/topic_ielts"
                         android:src="@drawable/ic_graduation_cap"
-                        app:tint="#6B7280" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -564,14 +564,14 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:text="IELTS Reading &amp; Academic"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/srs_1_day"
-                        android:textColor="#9CA3AF"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -599,7 +599,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/word_resilient"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -658,7 +658,7 @@
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="2dp"
                     android:text="@string/meaning_resilient"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <!-- Footer Row: Topic Label + SRS Review Info -->
@@ -674,7 +674,7 @@
                         android:layout_height="14dp"
                         android:contentDescription="@string/topic_it"
                         android:src="@drawable/ic_laptop"
-                        app:tint="#6B7280" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -682,14 +682,14 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:text="@string/topic_it"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/srs_7_days"
-                        android:textColor="#9CA3AF"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -717,7 +717,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/word_idempotent"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -776,7 +776,7 @@
                     android:layout_marginTop="8dp"
                     android:lineSpacingExtra="2dp"
                     android:text="@string/meaning_idempotent"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="13sp" />
 
                 <!-- Footer Row: Topic Label + SRS Review Info -->
@@ -792,7 +792,7 @@
                         android:layout_height="14dp"
                         android:contentDescription="@string/topic_it"
                         android:src="@drawable/ic_laptop"
-                        app:tint="#6B7280" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -800,14 +800,14 @@
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:text="@string/topic_it"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/srs_3_days"
-                        android:textColor="#9CA3AF"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -820,7 +820,7 @@
         android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:elevation="12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"

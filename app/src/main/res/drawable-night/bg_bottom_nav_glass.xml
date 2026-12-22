@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer soft glass tint & translucent frost -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#E61E293B"
-                android:centerColor="#DC1E1B4B"
-                android:endColor="#E00F172A"
+                android:startColor="#EB1E1B2E"
+                android:centerColor="#E0181526"
+                android:endColor="#DC241E38"
                 android:type="linear" />
             <corners android:radius="28dp" />
             <stroke
                 android:width="1.2dp"
-                android:color="#40FFFFFF" />
+                android:color="#CC35304A" />
         </shape>
     </item>
+    <!-- Top inner specular highlight for liquid/glass feel -->
     <item
         android:top="1dp"
         android:left="1dp"
@@ -22,8 +24,8 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#26FFFFFF"
-                android:centerColor="#08FFFFFF"
+                android:startColor="#33FFFFFF"
+                android:centerColor="#0DFFFFFF"
                 android:endColor="#00FFFFFF"
                 android:type="linear" />
             <corners android:radius="27dp" />

@@ -21,6 +21,7 @@ import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
@@ -381,7 +382,7 @@ class StatsActivity : AppCompatActivity() {
         for (i in 0..6) {
             val count = dailyCounts[i]
             valTvs[i].text = count.toString()
-            valTvs[i].setTextColor(Color.parseColor(if (i == todayIndex) "#6339E9" else "#64748B"))
+            valTvs[i].setTextColor(ContextCompat.getColor(this, if (i == todayIndex) R.color.primary_purple else R.color.text_secondary))
 
             val bar = bars[i]
             bar.setBackgroundResource(
@@ -429,7 +430,7 @@ class StatsActivity : AppCompatActivity() {
         chips.forEach { (chip, key) ->
             val selected = key == filter
             chip.setBackgroundResource(if (selected) R.drawable.bg_chip_purple else R.drawable.bg_stat_card)
-            chip.setTextColor(Color.parseColor(if (selected) "#FFFFFF" else "#475569"))
+            chip.setTextColor(ContextCompat.getColor(this, if (selected) R.color.white else R.color.text_secondary))
         }
 
         val filtered = when (filter) {
@@ -457,7 +458,7 @@ class StatsActivity : AppCompatActivity() {
             val emptyTv = TextView(this).apply {
                 text = "Không có từ vựng nào khớp bộ lọc này."
                 textSize = 13f
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@StatsActivity, R.color.text_secondary))
                 setPadding(0, (12 * d).toInt(), 0, (6 * d).toInt())
             }
             listWordStatsContainer.addView(emptyTv)
@@ -494,23 +495,23 @@ class StatsActivity : AppCompatActivity() {
                 text = if (w.phonetic.isNotBlank()) "${w.word}  ${w.phonetic}" else w.word
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#1E1B4B"))
+                setTextColor(ContextCompat.getColor(this@StatsActivity, R.color.text_primary))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
-            val (statusLabel, statusBg, statusColor) = when (w.status) {
-                "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_stat_box_mastered, "#059669")
-                "LEARNING" -> Triple("Đang nhớ", R.drawable.bg_stat_box_learning, "#D97706")
-                else -> Triple("Chưa thuộc", R.drawable.bg_stat_box_new, "#2563EB")
+            val (statusLabel, statusBg, statusColorRes) = when (w.status) {
+                "MASTERED" -> Triple("Đã thuộc", R.drawable.bg_stat_box_mastered, R.color.admin_green_text)
+                "LEARNING" -> Triple("Đang nhớ", R.drawable.bg_stat_box_learning, R.color.admin_yellow_text)
+                else -> Triple("Chưa thuộc", R.drawable.bg_stat_box_new, R.color.admin_blue_text)
             }
 
             val badgeTv = TextView(this).apply {
                 text = statusLabel
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(statusColor))
+                setTextColor(ContextCompat.getColor(this@StatsActivity, statusColorRes))
                 setBackgroundResource(statusBg)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
             }
@@ -521,7 +522,7 @@ class StatsActivity : AppCompatActivity() {
             val meaningTv = TextView(this).apply {
                 text = w.meaning
                 textSize = 12.5f
-                setTextColor(Color.parseColor("#475569"))
+                setTextColor(ContextCompat.getColor(this@StatsActivity, R.color.text_secondary))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, (3 * d).toInt(), 0, (4 * d).toInt())
@@ -540,7 +541,7 @@ class StatsActivity : AppCompatActivity() {
                     weekTag
                 )
                 textSize = 11f
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@StatsActivity, R.color.text_secondary))
             }
 
             row.addView(topRow)

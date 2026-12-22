@@ -531,10 +531,10 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             textSize = 12f
             setPadding(0, (6 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
             if (canEditName) {
-                setTextColor(android.graphics.Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@ProfileActivity, R.color.text_secondary))
                 text = "Lưu ý: Sau khi đổi tên, bạn cần đợi 7 ngày mới có thể chỉnh sửa lại."
             } else {
-                setTextColor(android.graphics.Color.parseColor("#DC2626"))
+                setTextColor(ContextCompat.getColor(this@ProfileActivity, R.color.admin_red_text))
                 val remainingDays = ceil(remainingMs / (24.0 * 60.0 * 60.0 * 1000.0)).toInt().coerceAtLeast(1)
                 val unlockDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                     .format(Date(lastEditedAt + NAME_EDIT_COOLDOWN_MS))

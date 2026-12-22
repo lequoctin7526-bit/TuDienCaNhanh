@@ -324,7 +324,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         if (isCorrect) {
             optionLayouts[selectedIndex].setBackgroundResource(R.drawable.bg_option_item_correct)
-            optionTexts[selectedIndex].setTextColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
+            optionTexts[selectedIndex].setTextColor(ContextCompat.getColor(this, R.color.admin_green_text))
 
             val pulseX = ObjectAnimator.ofFloat(optionLayouts[selectedIndex], "scaleX", 1f, 1.025f, 1f)
             val pulseY = ObjectAnimator.ofFloat(optionLayouts[selectedIndex], "scaleY", 1f, 1.025f, 1f)
@@ -348,7 +348,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }, 1200)
         } else {
             optionLayouts[selectedIndex].setBackgroundResource(R.drawable.bg_option_item_wrong)
-            optionTexts[selectedIndex].setTextColor(ContextCompat.getColor(this, android.R.color.holo_red_dark))
+            optionTexts[selectedIndex].setTextColor(ContextCompat.getColor(this, R.color.admin_red_text))
 
             val shake = ObjectAnimator.ofFloat(optionLayouts[selectedIndex], "translationX", 0f, 20f, -20f, 15f, -15f, 8f, 0f)
             shake.duration = 450
@@ -357,7 +357,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             val correctIdx = q.correctAnswerIndex
             optionLayouts[correctIdx].setBackgroundResource(R.drawable.bg_option_item_correct)
-            optionTexts[correctIdx].setTextColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
+            optionTexts[correctIdx].setTextColor(ContextCompat.getColor(this, R.color.admin_green_text))
 
             db.addUserProgress(session.currentUserEmail, xpDelta = 0, reviewedDelta = 1)
 

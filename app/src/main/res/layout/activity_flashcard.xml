@@ -5,7 +5,7 @@
     android:id="@+id/mainFlashcard"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FD">
+    android:background="?android:attr/windowBackground">
 
     <!-- 1. Top Bar -->
     <LinearLayout
@@ -35,7 +35,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Quay lại"
                 android:src="@drawable/ic_arrow_back"
-                app:tint="#1E1B4B" />
+                app:tint="?attr/colorOnSurface" />
         </FrameLayout>
 
         <!-- Title & Subtitle -->
@@ -52,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/title_flashcard_3d"
-                android:textColor="#1E1B4B"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/subtitle_flashcard_3d"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -121,7 +121,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="1dp"
                     android:text="Quiz\nNhanh"
-                    android:textColor="#6B7280"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -142,7 +142,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Trộn thẻ"
                 android:src="@drawable/ic_shuffle"
-                app:tint="#1E1B4B" />
+                app:tint="?attr/colorOnSurface" />
         </FrameLayout>
     </LinearLayout>
 
@@ -196,7 +196,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:text="10 từ hôm nay"
-                    android:textColor="#6B7280"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -233,7 +233,7 @@
             android:layout_height="match_parent"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="6dp">
 
@@ -328,7 +328,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:gravity="center"
                         android:text="Serendipity"
-                        android:textColor="#1E1B4B"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="32sp"
                         android:textStyle="bold" />
 
@@ -339,7 +339,7 @@
                         android:layout_marginTop="6dp"
                         android:gravity="center"
                         android:text="/ˌser.ənˈdɪp.ə.ti/"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="17sp" />
 
                     <!-- Pronounce Speaker Button (Large Pill) -->
@@ -410,7 +410,7 @@
             android:clickable="true"
             android:focusable="true"
             android:visibility="gone"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="6dp">
 
@@ -444,7 +444,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Serendipity"
-                                android:textColor="#1E1B4B"
+                                android:textColor="?attr/colorOnSurface"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
 
@@ -453,7 +453,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="/ˌser.ənˈdɪp.ə.ti/"
-                                android:textColor="#6B7280"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="13sp" />
                         </LinearLayout>
 
@@ -481,7 +481,7 @@
                         android:layout_height="1dp"
                         android:layout_marginTop="12dp"
                         android:layout_marginBottom="12dp"
-                        android:background="#EAE7FA" />
+                        android:background="?attr/colorOutline" />
 
                     <!-- Section: Định nghĩa tiếng Việt -->
                     <TextView
@@ -489,7 +489,7 @@
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.05"
                         android:text="ĐỊNH NGHĨA TIẾNG VIỆT"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -500,7 +500,7 @@
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="3dp"
                         android:text="Sự tình cờ may mắn; khả năng phát hiện ra những điều thú vị, có giá trị một cách ngẫu nhiên."
-                        android:textColor="#111827"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -511,7 +511,7 @@
                         android:layout_marginTop="12dp"
                         android:letterSpacing="0.05"
                         android:text="CÂU VÍ DỤ MINH HỌA"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -529,7 +529,7 @@
                             android:layout_height="wrap_content"
                             android:lineSpacingExtra="2dp"
                             android:text="&quot;We found each other by pure serendipity on a rainy afternoon.&quot;"
-                            android:textColor="#1E1B4B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="italic" />
 
@@ -539,7 +539,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="→ Chúng tôi tìm thấy nhau nhờ sự tình cờ may mắn thuần túy vào một buổi chiều mưa."
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -635,7 +635,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone"
-            app:cardBackgroundColor="#FFFFFF"
+            app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="6dp">
 
@@ -667,7 +667,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="@string/flashcard_completed_title"
-                    android:textColor="#1E1B4B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -679,7 +679,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
                     android:text="@string/flashcard_completed_msg"
-                    android:textColor="#6B7280"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="14sp" />
 
                 <!-- Rewards Pill Row -->
@@ -786,7 +786,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="10dp"
         android:text="@string/flashcard_rating_prompt"
-        android:textColor="#6B7280"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toTopOf="@id/layoutRatingSection"
@@ -932,7 +932,7 @@
         android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:background="?attr/colorSurface"
         android:elevation="12dp"
         android:gravity="center_vertical"
         android:minHeight="64dp"
@@ -960,14 +960,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_home"
                 android:src="@drawable/ic_compass"
-                app:tint="#8D93A5" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_home"
-                android:textColor="#8D93A5"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -987,14 +987,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_lookup"
                 android:src="@drawable/ic_nav_search"
-                app:tint="#8D93A5" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_lookup"
-                android:textColor="#8D93A5"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -1014,14 +1014,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_notebook"
                 android:src="@drawable/ic_nav_notebook"
-                app:tint="#8D93A5" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_notebook"
-                android:textColor="#8D93A5"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -1076,14 +1076,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_stats"
                 android:src="@drawable/ic_nav_stats"
-                app:tint="#8D93A5" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_stats"
-                android:textColor="#8D93A5"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -1103,14 +1103,14 @@
                 android:layout_height="20dp"
                 android:contentDescription="@string/nav_account"
                 android:src="@drawable/ic_nav_account"
-                app:tint="#8D93A5" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/nav_account"
-                android:textColor="#8D93A5"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>

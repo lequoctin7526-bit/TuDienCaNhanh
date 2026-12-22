@@ -21,6 +21,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
@@ -367,7 +368,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             emptyBox.addView(TextView(this).apply {
                 text = "Không tìm thấy từ \"$rawQuery\" trong từ điển Offline."
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.text_secondary))
                 textSize = 13.5f
                 gravity = Gravity.CENTER
             })
@@ -545,7 +546,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val tvWord = TextView(this).apply {
             text = item.word
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.text_primary))
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
         }
@@ -554,7 +555,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (item.phonetic.isNotEmpty()) {
             val tvIpa = TextView(this).apply {
                 text = item.phonetic
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.text_secondary))
                 textSize = 13f
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -619,7 +620,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Meaning
         val tvMeaning = TextView(this).apply {
             text = item.meaning
-            setTextColor(Color.parseColor("#334155"))
+            setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.text_secondary))
             textSize = 13.5f
             setLineSpacing(dp(2).toFloat(), 1f)
             layoutParams = LinearLayout.LayoutParams(
@@ -645,7 +646,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             })
             tipRow.addView(TextView(this).apply {
                 text = item.mnemonic
-                setTextColor(Color.parseColor("#6339E9"))
+                setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.primary_purple))
                 textSize = 12f
             })
             body.addView(tipRow)
@@ -658,7 +659,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun makeBadge(label: String): TextView = TextView(this).apply {
         text = label
         setBackgroundResource(R.drawable.bg_badge_purple)
-        setTextColor(Color.parseColor("#6339E9"))
+        setTextColor(ContextCompat.getColor(this@LookupActivity, R.color.primary_purple))
         textSize = 11f
         setTypeface(null, Typeface.BOLD)
         setPadding(dp(8), dp(3), dp(8), dp(3))
@@ -673,7 +674,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      */
     private fun selectDictionaryTab(index: Int, showToast: Boolean) {
         val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#64748B")
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
 
         if (index == 0) {
             tabDictAll.setBackgroundResource(R.drawable.bg_dict_active)
@@ -712,7 +713,7 @@ class LookupActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun selectPosFilter(pos: String, activeChip: TextView) {
         selectedPosFilter = pos
         val chips = listOf(chipFilterAll, chipFilterNoun, chipFilterVerb, chipFilterAdj, chipFilterIdiom)
-        val inactiveTextColor = Color.parseColor("#64748B")
+        val inactiveTextColor = ContextCompat.getColor(this, R.color.text_secondary)
 
         chips.forEach { chip ->
             if (chip == activeChip) {
