@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.eduprofile.data.AppDatabaseHelper
 import com.example.eduprofile.data.OfflineSession
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
@@ -51,8 +52,11 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var mainRoot: View
     private lateinit var btnBack: FrameLayout
+    private lateinit var tvTitle: TextView
+    private lateinit var tvSubtitle: TextView
     private lateinit var btnSaveTop: TextView
     private lateinit var btnSubmitWord: AppCompatButton
+    private lateinit var btnDeleteWord: AppCompatButton
 
     // Ô nhập liệu từ vựng, phiên âm và các trường mở rộng
     private lateinit var tilWord: TextInputLayout
@@ -99,6 +103,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var selectedPos = "Danh từ"
     private var selectedLevel = "C1 - C2"
     private var selectedTopic = "IELTS Academic"
+    private var editingWord: AppDatabaseHelper.WordRecord? = null
 
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
@@ -124,8 +129,11 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         btnBack = findViewById(R.id.btnBack)
+        tvTitle = findViewById(R.id.tvTitle)
+        tvSubtitle = findViewById(R.id.tvSubtitle)
         btnSaveTop = findViewById(R.id.btnSaveTop)
         btnSubmitWord = findViewById(R.id.btnSubmitWord)
+        btnDeleteWord = findViewById(R.id.btnDeleteWord)
 
         tilWord = findViewById(R.id.tilWord)
         etWord = findViewById(R.id.etWord)
@@ -165,10 +173,17 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (prefillWord.isNotEmpty()) {
             etWord.setText(prefillWord)
         }
+
+        val editWordName = intent.getStringExtra(EXTRA_EDIT_WORD_NAME).orEmpty().trim()
+        if (editWordName.isNotEmpty()) {
+            editingWord = db.getWordByName(editWordName)
+        }
     }
 
     companion object {
         const val EXTRA_PREFILL_WORD = "EXTRA_PREFILL_WORD"
+        const val EXTRA_EDIT_WORD_NAME = "EXTRA_EDIT_WORD_NAME"
+        const val EXTRA_DELETED = "EXTRA_DELETED"
     }
 
     /** Thiết lập khoảng đệm cho thanh trạng thái và thanh điều hướng hệ thống. */
@@ -274,6 +289,55 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnSubmitWord.setOnClickListener {
             validateAndSave()
         }
+
+        btnDeleteWord.setOnClickListener {
+            confirmAndDeleteWord()
+        }
+
+        // Nếu mở ở chế độ Chỉnh sửa từ vựng, điền sẵn toàn bộ dữ liệu hiện tại
+        editingWord?.let { w ->
+            tvTitle.text = "Chỉnh sửa từ vựng"
+            tvSubtitle.text = "Cập nhật hoặc xóa từ vựng khỏi Sổ tay Offline"
+            btnSubmitWord.text = "Lưu thay đổi"
+            btnDeleteWord.visibility = View.VISIBLE
+
+            etWord.setText(w.word)
+            etPhonetic.setText(w.phonetic)
+            etMeaning.setText(w.meaning)
+            etExample.setText(w.exampleEn)
+            etMnemonic.setText(w.mnemonic)
+            etSynonyms.setText(w.synonyms.joinToString(", "))
+            etAntonyms.setText(w.antonyms.joinToString(", "))
+            etCollocations.setText(w.collocations.joinToString(", "))
+
+            val matchingPos = posChips.firstOrNull { it.text.toString().equals(w.pos, ignoreCase = true) }
+            matchingPos?.performClick()
+
+            val matchingLevel = levelChips.firstOrNull { it.text.toString().startsWith(w.cefr, ignoreCase = true) }
+            matchingLevel?.performClick()
+
+            val matchingTopic = topics.entries.firstOrNull { it.value.equals(w.topic, ignoreCase = true) }?.key
+            matchingTopic?.performClick()
+        }
+    }
+
+    /** Hiển thị hộp thoại xác nhận và xóa từ vựng đang chỉnh sửa khỏi SQLite. */
+    private fun confirmAndDeleteWord() {
+        val w = editingWord ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Xóa từ vựng")
+            .setMessage("Bạn có chắc chắn muốn xóa từ \"${w.word}\" khỏi Sổ tay Offline?")
+            .setPositiveButton("Xóa") { _, _ ->
+                if (db.deleteWord(w.id)) {
+                    setResult(RESULT_OK, Intent().putExtra(EXTRA_DELETED, true))
+                    showAppNotice("Đã xóa từ \"${w.word}\" khỏi Sổ tay Offline")
+                    finish()
+                } else {
+                    showAppNotice("Không thể xóa từ vựng này!")
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
     }
 
     /**
@@ -319,6 +383,48 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
+        val cefrShort = selectedLevel.substringBefore(" ").ifEmpty { selectedLevel }
+        val currentEditing = editingWord
+
+        if (currentEditing != null) {
+            val updated = db.updateWord(
+                wordId = currentEditing.id,
+                word = word,
+                phonetic = phonetic,
+                pos = selectedPos,
+                cefr = cefrShort,
+                topic = selectedTopic,
+                meaning = meaning,
+                exampleEn = example,
+                mnemonic = mnemonic,
+                synonyms = synonyms,
+                antonyms = antonyms,
+                collocations = collocations
+            )
+            if (!updated) {
+                val dupMsg = getString(R.string.err_word_duplicate, word)
+                tilWord.error = dupMsg
+                etWord.requestFocus()
+                showAppNotice(dupMsg)
+                return
+            }
+
+            val resultIntent = Intent().apply {
+                putExtra("WORD", word)
+                putExtra("MEANING", meaning)
+                putExtra("PHONETIC", phonetic)
+                putExtra("POS", selectedPos)
+                putExtra("LEVEL", selectedLevel)
+                putExtra("TOPIC", selectedTopic)
+                putExtra("EXAMPLE", example)
+                putExtra("MNEMONIC", mnemonic)
+            }
+            setResult(RESULT_OK, resultIntent)
+            showAppNotice("Đã cập nhật từ \"$word\" trong Sổ tay Offline!", longDuration = true)
+            finish()
+            return
+        }
+
         // ĐỌC bảng `words` qua getWordByName: kiểm tra trùng lặp từ vựng trong kho SQLite trước khi thêm mới
         val existingWord = db.getWordByName(word)
         if (existingWord != null) {
@@ -331,8 +437,6 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // GHI từ mới vào bảng `words` (trạng thái SM-2 khởi tạo, is_in_notebook=1, is_bookmarked=1) & cộng word_count ở bảng `users`.
         // Lưu ý: contributedToSystem hiện truyền cứng false -> approval_status="APPROVED" (vào thẳng sổ tay, không qua hàng chờ PENDING của Admin).
-
-        val cefrShort = selectedLevel.substringBefore(" ").ifEmpty { selectedLevel }
 
         val rowId = db.addWord(
             word = word,

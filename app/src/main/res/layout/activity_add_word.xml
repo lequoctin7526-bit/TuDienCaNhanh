@@ -770,6 +770,20 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+            <!-- Delete Button (chỉ hiển thị khi đang ở chế độ Sửa từ) -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnDeleteWord"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_logout_gradient"
+                android:text="Xóa từ vựng"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
         </LinearLayout>
     </ScrollView>
 

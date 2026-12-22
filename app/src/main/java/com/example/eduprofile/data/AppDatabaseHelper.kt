@@ -875,6 +875,76 @@ class AppDatabaseHelper private constructor(context: Context) :
     }
 
     /**
+     * Truy vấn từ vựng theo [wordId] trong bảng `words`.
+     */
+    fun getWordById(wordId: Int): WordRecord? {
+        readableDatabase.rawQuery(
+            "SELECT * FROM words WHERE id = ? LIMIT 1",
+            arrayOf(wordId.toString())
+        ).use { c ->
+            return if (c.moveToFirst()) readWord(c) else null
+        }
+    }
+
+    /**
+     * Cập nhật thông tin từ vựng theo [wordId] trong bảng `words`.
+     * Trả về `false` nếu tên từ mới trùng với một từ khác trong kho.
+     */
+    fun updateWord(
+        wordId: Int,
+        word: String,
+        phonetic: String,
+        pos: String,
+        cefr: String,
+        topic: String,
+        meaning: String,
+        exampleEn: String,
+        mnemonic: String,
+        synonyms: String = "",
+        antonyms: String = "",
+        collocations: String = ""
+    ): Boolean {
+        val cleanWord = word.trim()
+        readableDatabase.rawQuery(
+            "SELECT 1 FROM words WHERE LOWER(word) = LOWER(?) AND id != ? LIMIT 1",
+            arrayOf(cleanWord, wordId.toString())
+        ).use { c ->
+            if (c.moveToFirst()) return false
+        }
+
+        val cv = ContentValues().apply {
+            put("word", cleanWord)
+            put("phonetic", phonetic.trim())
+            put("pos", pos.trim())
+            put("cefr", cefr.trim())
+            put("topic", topic.trim())
+            put("meaning", meaning.trim())
+            put("example_en", exampleEn.trim())
+            put("mnemonic", mnemonic.trim())
+            put("synonyms", synonyms.trim())
+            put("antonyms", antonyms.trim())
+            put("collocations", collocations.trim())
+        }
+        val rows = writableDatabase.update("words", cv, "id = ?", arrayOf(wordId.toString()))
+        return rows > 0
+    }
+
+    /**
+     * Xóa từ vựng khỏi bảng `words` theo [wordId] và giảm `word_count` của người đóng góp (nếu có).
+     */
+    fun deleteWord(wordId: Int): Boolean {
+        val existing = getWordById(wordId) ?: return false
+        val rows = writableDatabase.delete("words", "id = ?", arrayOf(wordId.toString()))
+        if (rows > 0 && existing.contributorEmail.isNotEmpty()) {
+            writableDatabase.execSQL(
+                "UPDATE users SET word_count = MAX(0, word_count - 1) WHERE LOWER(email) = LOWER(?)",
+                arrayOf(existing.contributorEmail)
+            )
+        }
+        return rows > 0
+    }
+
+    /**
      * Cập nhật trạng thái đánh dấu (bookmark) của từ vựng theo [wordId].
      */
     fun updateWordBookmark(wordId: Int, isBookmarked: Boolean) {

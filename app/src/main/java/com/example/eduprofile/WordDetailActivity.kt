@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.example.eduprofile.data.showAppNotice
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -37,6 +38,25 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
+    // Launcher nhận kết quả từ màn hình Chỉnh sửa / Xóa từ (AddWordActivity)
+    private val editWordLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val deleted = result.data?.getBooleanExtra(AddWordActivity.EXTRA_DELETED, false) == true
+            if (deleted) {
+                finish()
+                return@registerForActivityResult
+            }
+            val updatedWord = result.data?.getStringExtra("WORD").orEmpty().trim()
+            if (updatedWord.isNotEmpty()) {
+                intent.putExtra("EXTRA_WORD", updatedWord)
+            }
+            resolveWordData()
+            bindData()
+        }
+    }
+
     // Thành phần giao diện chính
     private lateinit var mainRoot: View
     private lateinit var bottomNavContainer: LinearLayout
@@ -44,6 +64,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var btnBack: LinearLayout
     private lateinit var btnFolderSelect: LinearLayout
     private lateinit var tvFolderName: TextView
+    private lateinit var btnEditWord: FrameLayout
     private lateinit var btnFavorite: FrameLayout
     private lateinit var ivFavoriteIcon: ImageView
 
@@ -116,6 +137,7 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         btnBack = findViewById(R.id.btnBack)
         btnFolderSelect = findViewById(R.id.btnFolderSelect)
         tvFolderName = findViewById(R.id.tvFolderName)
+        btnEditWord = findViewById(R.id.btnEditWord)
         btnFavorite = findViewById(R.id.btnFavorite)
         ivFavoriteIcon = findViewById(R.id.ivFavoriteIcon)
 
@@ -304,6 +326,14 @@ class WordDetailActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     /** Gán sự kiện bấm nút quay lại, lưu yêu thích/đổi chủ đề (ghi SQLite), phát âm TTS, chuyển tab và điều hướng. */
     private fun setEvent() {
         btnBack.setOnClickListener { finish() }
+
+        // Mở màn hình Chỉnh sửa / Xóa từ vựng
+        btnEditWord.setOnClickListener {
+            val editIntent = Intent(this, AddWordActivity::class.java).apply {
+                putExtra(AddWordActivity.EXTRA_EDIT_WORD_NAME, currentWord.word)
+            }
+            editWordLauncher.launch(editIntent)
+        }
 
         // Cập nhật trạng thái yêu thích vào SQLite
         btnFavorite.setOnClickListener {
