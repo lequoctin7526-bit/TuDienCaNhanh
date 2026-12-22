@@ -22,11 +22,33 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Màn hình Đăng nhập (100% Offline):
- * - Dữ liệu tài khoản được đọc/xác thực từ SQLite nội bộ ([AppDatabaseHelper], bảng `users` trong `cassavas_offline.db`).
- * - Trạng thái phiên đăng nhập và "Ghi nhớ đăng nhập" được lưu vào SharedPreferences ([OfflineSession]).
- * - Thứ tự khởi tạo: onCreate -> setControl() (ánh xạ View) -> setupWindowInsets() -> setEvent() (gán sự kiện).
- * - Không điền sẵn tài khoản/mật khẩu; quyền USER hay ADMIN được xác định tự động theo cột `role` trong SQLite.
+ * Màn hình Đăng nhập (100% Offline) — Phần phụ trách của Lê Quốc Tín (`LoginActivity.kt`).
+ *
+ * 1. Tổng quan & Kiến trúc dữ liệu:
+ * - Là một trong 3 màn hình cửa ngõ của Cassavas Lexicon (cùng [RegisterActivity] và [AddWordActivity]).
+ * - Kết nối SQLite cục bộ qua singleton [AppDatabaseHelper.getInstance] (`cassavas_offline.db`), bảng `users`.
+ * - Lưu phiên đăng nhập hiện tại (email, họ tên, role, cờ ghi nhớ) vào SharedPreferences qua [OfflineSession].
+ * - Tuân thủ quy ước nhóm: `onCreate()` -> `setControl()` (ánh xạ View) -> `setupWindowInsets()` -> `setEvent()` (gán sự kiện).
+ * - Ứng dụng chạy 100% offline: không có đăng nhập Google, không đồng bộ đám mây; không có nút Khách riêng trên màn hình này
+ *   (tài khoản `GUEST` tồn tại trong dữ liệu gốc và lớp [OfflineSession] có `startGuestSession()` phục vụ luồng khác).
+ *
+ * 2. Chỗ lấy dữ liệu (ĐỌC):
+ * - `db.getUserByEmail(email)` (bảng `users`, gọi trong [handleLogin]): kiểm tra tài khoản tồn tại và cờ khóa `isBlocked`.
+ * - `db.authenticateUser(email, password)` (bảng `users`, gọi trong [handleLogin]): đối chiếu email + mật khẩu và lấy `role`.
+ *
+ * 3. Chỗ ghi dữ liệu (GHI):
+ * - `session.saveLoginSession(...)` (SharedPreferences qua [OfflineSession], gọi trong [handleLogin]): lưu phiên và cờ `cbRememberMe`.
+ * - `db.resetPasswordOffline(targetEmail, newPass)` (bảng `users`, cột `password`, gọi trong [showOfflineResetPasswordDialog]):
+ *   cập nhật mật khẩu mới trực tiếp trong SQLite.
+ *
+ * 4. Dữ liệu gốc (Seed) & Ghi chú kỹ thuật:
+ * - SQLite nạp sẵn tài khoản mẫu trong `seedInitialData()` (gọi từ `onCreate`) và migration `onUpgrade()`:
+ *   gồm `user` / `123456` (USER), `a` / `a` (USER), `xuanhoa.dev@tdc.edu.vn` (USER), `admin@cassavas.edu.vn` (ADMIN),
+ *   `nguyen.le@tdc.edu.vn` (USER) và Khách Offline (`GUEST`) để kiểm tra phân quyền ngay lần đầu mở app.
+ * - `authenticateUser` dùng truy vấn tham số hóa (`SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND password = ?`)
+ *   nên tránh được SQL injection; tuy nhiên mật khẩu hiện lưu văn bản gốc (hướng cải tiến: băm BCrypt hoặc SHA-256 + salt).
+ * - Tài khoản bị khóa (`isBlocked`) bị chặn ở bước kiểm tra tồn tại, trước khi đối chiếu mật khẩu.
+ * - Khôi phục mật khẩu offline chỉ cần biết email tài khoản cục bộ (phù hợp đồ án offline nhưng là hạn chế bảo mật cần lưu ý).
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -64,7 +86,7 @@ class LoginActivity : AppCompatActivity() {
         setEvent()
     }
 
-    /** Ánh xạ toàn bộ View từ activity_login.xml (không gán logic xử lý tại đây). */
+    /** Ánh xạ toàn bộ View từ `activity_login.xml` (chỉ gắn ID View, không đặt logic xử lý tại đây). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
 
@@ -87,7 +109,12 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    /** Gán sự kiện click cho các nút Đăng nhập, Quên mật khẩu và Đăng ký. */
+    /**
+     * Gán sự kiện click cho các thành phần tương tác:
+     * - `btnLogin`: gọi [handleLogin] để xác thực từ SQLite.
+     * - `tvForgotPassword`: mở hộp thoại [showOfflineResetPasswordDialog] đổi mật khẩu offline.
+     * - `tvRegister`: chuyển sang màn hình Đăng ký ([RegisterActivity]).
+     */
     private fun setEvent() {
         btnLogin.setOnClickListener {
             handleLogin()
@@ -104,10 +131,11 @@ class LoginActivity : AppCompatActivity() {
 
     /**
      * Xử lý đăng nhập Offline từ SQLite:
-     * 1. Kiểm tra rỗng ô email và mật khẩu.
-     * 2. Truy vấn bảng `users` qua `db.getUserByEmail(email)` để kiểm tra tồn tại & cờ khóa (`isBlocked`).
-     * 3. Đối chiếu email + mật khẩu trong SQLite qua `db.authenticateUser(email, password)`.
-     * 4. Tự động phân quyền theo cột `role` trong SQLite, lưu phiên vào `OfflineSession` rồi mở `AdminCmsActivity` hoặc `HomeActivity`.
+     * 1. Kiểm tra rỗng ô email/tên đăng nhập (`etEmail`) và mật khẩu (`etPassword`), báo lỗi ngay dưới ô nhập.
+     * 2. ĐỌC bảng `users` qua `db.getUserByEmail(email)`: kiểm tra tài khoản tồn tại và chặn nếu `isBlocked == true`.
+     * 3. ĐỌC bảng `users` qua `db.authenticateUser(email, password)`: đối chiếu mật khẩu cục bộ bằng truy vấn tham số hóa.
+     * 4. GHI phiên vào SharedPreferences (`session.saveLoginSession`) kèm cờ `cbRememberMe.isChecked`.
+     * 5. Tự động phân quyền theo cột `role`: `ADMIN` -> mở [AdminCmsActivity], `USER` -> mở [HomeActivity] rồi `finish()`.
      */
     private fun handleLogin() {
         val email = etEmail.text?.toString()?.trim().orEmpty()
@@ -132,7 +160,7 @@ class LoginActivity : AppCompatActivity() {
 
         if (!isValid) return
 
-        // Kiểm tra tài khoản tồn tại và trạng thái bị khóa trong SQLite
+        // ĐỌC bảng `users` qua getUserByEmail: kiểm tra tài khoản có tồn tại và bị khóa (isBlocked) hay không trước khi so khớp mật khẩu
         val existingUser = db.getUserByEmail(email)
         if (existingUser == null) {
             tilEmail.error = "Không tìm thấy tài khoản trong dữ liệu Offline"
@@ -144,7 +172,7 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        // Xác thực mật khẩu và lưu phiên đăng nhập vào SharedPreferences
+        // ĐỌC bảng `users` qua authenticateUser (truy vấn tham số hóa): đối chiếu email + mật khẩu và lấy role
         val authedUser = db.authenticateUser(email, password)
         if (authedUser == null) {
             tilPassword.error = "Mật khẩu không chính xác"
@@ -159,7 +187,7 @@ class LoginActivity : AppCompatActivity() {
             remember = cbRememberMe.isChecked
         )
 
-        // Điều hướng theo quyền ADMIN hoặc USER
+        // GHI trạng thái phiên (email, họ tên, role, ghi nhớ đăng nhập) vào SharedPreferences qua OfflineSession
         if (effectiveRole == "ADMIN") {
             showAppNotice("Đăng nhập thành công với quyền Quản trị viên (Offline) 🛡️")
             startActivity(Intent(this, AdminCmsActivity::class.java))
@@ -172,8 +200,10 @@ class LoginActivity : AppCompatActivity() {
     }
 
     /**
-     * Hộp thoại Quên mật khẩu Offline: cập nhật trực tiếp cột `password`
-     * trong bảng `users` (SQLite) qua `db.resetPasswordOffline(targetEmail, newPass)`.
+     * Hộp thoại Quên mật khẩu Offline:
+     * - Cho phép nhập email tài khoản cục bộ (tự điền sẵn từ ô `etEmail`) và mật khẩu mới tối thiểu 6 ký tự.
+     * - GHI trực tiếp vào cột `password` của bảng `users` (SQLite) qua `db.resetPasswordOffline(targetEmail, newPass)`.
+     * - Ghi chú kỹ thuật: luồng offline không xác minh email/OTP, phù hợp phạm vi offline nhưng cần bổ sung xác thực nếu mở rộng online.
      */
     private fun showOfflineResetPasswordDialog() {
         val layout = LinearLayout(this).apply {

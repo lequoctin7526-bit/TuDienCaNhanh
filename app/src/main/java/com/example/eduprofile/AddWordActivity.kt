@@ -21,10 +21,31 @@ import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
 /**
- * Màn hình Thêm từ vựng mới (100% Offline):
- * - Nhận từ gợi ý (nếu đi từ Tra cứu qua `EXTRA_PREFILL_WORD`) và cho phép nghe thử bằng `TextToSpeech` offline.
- * - Lưu trực tiếp từ mới kèm thông số ôn tập SM-2 vào SQLite ([AppDatabaseHelper], bảng `words` trong `cassavas_offline.db`),
- *   đồng thời tăng `word_count` của user trong bảng `users` và trả kết quả về màn hình gọi (`HomeActivity`/`NotebookActivity`/`LookupActivity`).
+ * Màn hình Thêm từ vựng mới (100% Offline) — Phần phụ trách của Lê Quốc Tín (`AddWordActivity.kt`).
+ *
+ * 1. Tổng quan & Kiến trúc dữ liệu:
+ * - Thuộc bộ 3 màn hình cửa ngõ của Lê Quốc Tín (cùng [LoginActivity] và [RegisterActivity]).
+ * - Kết nối SQLite cục bộ qua [AppDatabaseHelper.getInstance] (`cassavas_offline.db`, bảng `words` & `users`)
+ *   và SharedPreferences qua [OfflineSession].
+ * - Tuân thủ quy ước nhóm: `onCreate()` -> `setControl()` -> `setupWindowInsets()` -> `setEvent()`.
+ *
+ * 2. Chỗ lấy dữ liệu (ĐỌC):
+ * - `intent.getStringExtra(EXTRA_PREFILL_WORD)`: nhận sẵn từ đang tra cứu nếu đi từ `LookupActivity` sang.
+ * - `db.getWordByName(word)` (bảng `words`, gọi trong [validateAndSave]): kiểm tra từ đã có trong kho hay chưa để chống trùng.
+ * - `session.currentUserEmail` và `session.voiceAccent` (SharedPreferences qua [OfflineSession]): lấy email người đóng góp
+ *   và giọng đọc US/UK cho `TextToSpeech` phát âm thử từ đang nhập.
+ *
+ * 3. Chỗ ghi dữ liệu (GHI):
+ * - `db.addWord(...)` (bảng `words` & cộng `word_count` ở bảng `users`, gọi trong [validateAndSave]): lưu từ vựng mới
+ *   cùng phiên âm, loại từ, cấp độ CEFR, chủ đề, nghĩa, ví dụ, mẹo nhớ, từ đồng nghĩa, trái nghĩa và collocations.
+ *
+ * 4. Dữ liệu gốc (Seed) & Ghi chú kỹ thuật:
+ * - Kho từ vựng seed sẵn (14 từ chi tiết + 16 từ mở rộng trong `seedInitialData`) là dữ liệu nền để `getWordByName`
+ *   kiểm tra trùng lặp; đồng thời dữ liệu gốc có 3 từ trạng thái `PENDING` phục vụ hàng chờ duyệt ở `AdminCmsActivity`.
+ * - `addWord()` khởi tạo thông số ôn tập SM-2 gồm `status = "NEW"`, `ease_factor = 2.5f`, `interval_days = 1`, `repetitions = 0`,
+ *   đồng thời đặt `is_bookmarked = 1` và `is_in_notebook = 1` để từ xuất hiện ngay trong Sổ tay cá nhân.
+ * - Thực tế code hiện tại truyền cứng `contributedToSystem = false`, nên `approval_status` là `"APPROVED"` và từ vào thẳng
+ *   sổ tay của người thêm mà không qua hàng chờ `PENDING` của Admin; cơ chế `PENDING` đã có sẵn ở lớp dữ liệu/Admin CMS để bật lại khi cần.
  */
 class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -99,7 +120,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
-    /** Ánh xạ View từ activity_add_word.xml và nhận sẵn từ cần thêm từ `LookupActivity` (nếu có). */
+    /** Ánh xạ toàn bộ View từ `activity_add_word.xml` và nhận sẵn từ cần thêm qua `EXTRA_PREFILL_WORD` (nếu có). */
     private fun setControl() {
         mainRoot = findViewById(R.id.main)
         btnBack = findViewById(R.id.btnBack)
@@ -159,7 +180,15 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Gán sự kiện phát âm TTS offline, chọn chip Loại từ / Cấp độ CEFR / Chủ đề và nút Lưu từ. */
+    /**
+     * Gán sự kiện cho các thành phần tương tác:
+     * - `btnBack`: đóng màn hình, quay về màn hình trước.
+     * - `btnSpeakWord`: phát âm thử từ đang nhập bằng `TextToSpeech` offline (giọng US/UK đọc từ `session.voiceAccent`).
+     * - `posChips`: chọn loại từ (`Danh từ`, `Động từ`, `Tính từ`, `Trạng từ`, `Idiom`).
+     * - `levelChips`: chọn cấp độ CEFR (`A`, `B`, `C`).
+     * - `topics`: chọn chủ đề lưu từ (`Chuyên ngành IT`, `Giao tiếp hàng ngày`, `IELTS Academic`, `Idioms & Phrasal`).
+     * - `btnSaveTop` và `btnSubmitWord`: cùng gọi [validateAndSave] để kiểm tra và lưu vào SQLite.
+     */
     private fun setEvent() {
         btnBack.setOnClickListener {
             finish()
@@ -249,10 +278,13 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /**
      * Kiểm tra dữ liệu và lưu từ vựng mới vào SQLite:
-     * 1. Kiểm tra bắt buộc nhập Từ tiếng Anh (`etWord`) và Ngữ nghĩa (`etMeaning`).
-     * 2. Gọi `db.addWord(...)` để chèn bản ghi vào bảng `words` (trạng thái SM-2 ban đầu: `NEW`, `ease_factor=2.5f`,
-     *    `interval_days=1`, `is_in_notebook=1`, `approval_status="APPROVED"`) và cộng `word_count` trong bảng `users`.
-     * 3. Đóng gói dữ liệu vào `Intent` trả về `RESULT_OK` để màn hình gọi cập nhật lại danh sách ngay.
+     * 1. Kiểm tra bắt buộc nhập Từ tiếng Anh (`etWord`) và Ngữ nghĩa (`etMeaning`); các trường khác là tùy chọn.
+     * 2. Chuẩn hóa danh sách collocations theo định dạng phân tách bởi dấu `|` trước khi lưu.
+     * 3. ĐỌC bảng `words` qua `db.getWordByName(word)` để chống trùng từ đã có trong kho dữ liệu Offline.
+     * 4. GHI bản ghi mới qua `db.addWord(...)` (SM-2 khởi tạo: `NEW`, `ease_factor=2.5f`, `interval_days=1`, `repetitions=0`,
+     *    `is_bookmarked=1`, `is_in_notebook=1`; `contributedToSystem=false` -> `approval_status="APPROVED"`),
+     *    đồng thời tăng `word_count` cho `session.currentUserEmail` trong bảng `users`.
+     * 5. Đóng gói dữ liệu vào `Intent` trả về `RESULT_OK` để màn hình trước (`HomeActivity`/`NotebookActivity`/`LookupActivity`) cập nhật ngay.
      */
     private fun validateAndSave() {
         val word = etWord.text?.toString()?.trim().orEmpty()
@@ -287,7 +319,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
-        // Kiểm tra trùng lặp từ vựng trong SQLite trước khi thêm mới
+        // ĐỌC bảng `words` qua getWordByName: kiểm tra trùng lặp từ vựng trong kho SQLite trước khi thêm mới
         val existingWord = db.getWordByName(word)
         if (existingWord != null) {
             val dupMsg = getString(R.string.err_word_duplicate, existingWord.word)
@@ -296,6 +328,9 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             showAppNotice(dupMsg)
             return
         }
+
+        // GHI từ mới vào bảng `words` (trạng thái SM-2 khởi tạo, is_in_notebook=1, is_bookmarked=1) & cộng word_count ở bảng `users`.
+        // Lưu ý: contributedToSystem hiện truyền cứng false -> approval_status="APPROVED" (vào thẳng sổ tay, không qua hàng chờ PENDING của Admin).
 
         val cefrShort = selectedLevel.substringBefore(" ").ifEmpty { selectedLevel }
 
