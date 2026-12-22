@@ -75,11 +75,29 @@ class LoginActivity : AppCompatActivity() {
         )
 
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_login)
 
         // Kết nối SQLite cục bộ (cassavas_offline.db) làm nguồn xác thực tài khoản
         db = AppDatabaseHelper.getInstance(this)
+
+        // Nếu người dùng đã đăng nhập trước đó (chưa bấm Đăng xuất), tự động vào thẳng màn hình chính
+        if (session.isLoggedIn) {
+            val savedUser = db.getUserByEmail(session.currentUserEmail)
+            if (savedUser != null && !savedUser.isBlocked) {
+                val targetActivity = if (savedUser.role == "ADMIN") {
+                    AdminCmsActivity::class.java
+                } else {
+                    HomeActivity::class.java
+                }
+                startActivity(Intent(this, targetActivity))
+                finish()
+                return
+            } else {
+                session.logout()
+            }
+        }
+
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_login)
 
         setControl()
         setupWindowInsets()
