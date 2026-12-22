@@ -214,7 +214,7 @@ class AppDatabaseHelper private constructor(context: Context) :
                 db.execSQL("ALTER TABLE words ADD COLUMN reviewed_at INTEGER NOT NULL DEFAULT 0")
             } catch (_: Exception) {}
         }
-        if (oldVersion < 4) {
+        if (oldVersion < 5) {
             ensureDefaultUserAccount(db)
             return
         }
@@ -238,11 +238,16 @@ class AppDatabaseHelper private constructor(context: Context) :
         onCreate(db)
     }
 
-    /** Đảm bảo tài khoản mặc định user / 123456 tồn tại khi nâng cấp DB từ phiên bản cũ. */
+    /** Đảm bảo các tài khoản mặc định (user / 123456, a / a) tồn tại khi nâng cấp DB từ phiên bản cũ. */
     private fun ensureDefaultUserAccount(db: SQLiteDatabase) {
         db.rawQuery("SELECT 1 FROM users WHERE LOWER(email) = 'user' LIMIT 1", null).use { c ->
             if (!c.moveToFirst()) {
                 insertUserRaw(db, "Học Viên", "user", "123456", "USER", "Trung cấp (B1 - B2)", 20, 10, 1, 1, 100, 0, 0)
+            }
+        }
+        db.rawQuery("SELECT 1 FROM users WHERE LOWER(email) = 'a' LIMIT 1", null).use { c ->
+            if (!c.moveToFirst()) {
+                insertUserRaw(db, "Tài khoản A", "a", "a", "USER", "Trung cấp (B1 - B2)", 20, 10, 1, 1, 100, 0, 0)
             }
         }
     }
@@ -254,6 +259,7 @@ class AppDatabaseHelper private constructor(context: Context) :
     private fun seedInitialData(db: SQLiteDatabase) {
         // 1. Seed default users
         insertUserRaw(db, "Học Viên", "user", "123456", "USER", "Trung cấp (B1 - B2)", 20, 10, 1, 1, 100, 0, 0)
+        insertUserRaw(db, "Tài khoản A", "a", "a", "USER", "Trung cấp (B1 - B2)", 20, 10, 1, 1, 100, 0, 0)
         insertUserRaw(db, "Văn Nguyễn Xuân Hòa", "xuanhoa.dev@tdc.edu.vn", "12345678", "USER", "Nâng cao (C1 - C2)", 20, 128, 18, 24, 1420, 14, 0)
         insertUserRaw(db, "Quản Trị Hệ Thống", "admin@cassavas.edu.vn", "12345678", "ADMIN", "Nâng cao (C1 - C2)", 30, 540, 45, 45, 5800, 20, 0)
         insertUserRaw(db, "Lê Hoàng Nguyên", "nguyen.le@tdc.edu.vn", "12345678", "USER", "Trung cấp (B1 - B2)", 15, 95, 12, 18, 980, 10, 0)
@@ -1258,7 +1264,7 @@ class AppDatabaseHelper private constructor(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "cassavas_offline.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
 
         @Volatile
         private var instance: AppDatabaseHelper? = null
