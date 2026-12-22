@@ -24,6 +24,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.eduprofile.data.OfflineSession
 
+/**
+ * Màn hình Quét từ vựng bằng Camera (100% Offline):
+ * - Mặc định Camera ở trạng thái TẮT để bảo vệ quyền riêng tư; trạng thái bật/tắt được lưu trong [OfflineSession] (SharedPreferences).
+ * - Sử dụng Camera2 API để hiển thị preview lên [TextureView] khi người dùng chủ động bật và cấp quyền Camera.
+ * - Cho phép chọn nhanh từ gợi ý hoặc nhập từ thủ công để chuyển sang [LookupActivity] tra nghĩa.
+ */
 class CameraScannerActivity : AppCompatActivity() {
 
     private lateinit var session: OfflineSession
@@ -44,6 +50,7 @@ class CameraScannerActivity : AppCompatActivity() {
     private var captureSession: CameraCaptureSession? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    // Trình lắng nghe kết quả xin quyền Camera từ hệ thống
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -60,6 +67,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Khởi tạo màn hình, đọc trạng thái camera từ [OfflineSession] và chuẩn bị preview nếu đã bật. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_camera_scanner)
@@ -70,6 +78,7 @@ class CameraScannerActivity : AppCompatActivity() {
         ensureCameraReady()
     }
 
+    /** Ánh xạ các View từ layout `activity_camera_scanner.xml` và đồng bộ trạng thái UI camera. */
     private fun setControl() {
         textureCameraPreview = findViewById(R.id.textureCameraPreview)
         btnBackCamera = findViewById(R.id.btnBackCamera)
@@ -86,6 +95,7 @@ class CameraScannerActivity : AppCompatActivity() {
         updateCameraStatusUi()
     }
 
+    /** Gán sự kiện bật/tắt camera, lắng nghe TextureView và xử lý chọn/nhập từ để tra cứu. */
     private fun setEvent() {
         btnBackCamera.setOnClickListener { finish() }
 
@@ -138,6 +148,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Kiểm tra cấu hình bật camera và quyền hệ thống; mở preview nếu sẵn sàng hoặc xin quyền khi cần. */
     private fun ensureCameraReady(forcePrompt: Boolean = false) {
         if (!session.cameraEnabled && !forcePrompt) {
             updateCameraStatusUi()
@@ -154,6 +165,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Kiểm tra ứng dụng đã được cấp quyền `CAMERA` hay chưa. */
     private fun hasCameraPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
             this,
@@ -161,6 +173,7 @@ class CameraScannerActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    /** Cập nhật văn bản trạng thái, nút Bật/Tắt và gợi ý hướng dẫn theo trạng thái camera hiện tại. */
     private fun updateCameraStatusUi() {
         val active = session.cameraEnabled && hasCameraPermission()
         if (active) {
@@ -178,6 +191,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Mở kết nối tới camera sau (hoặc camera đầu tiên khả dụng) bằng Camera2 API. */
     private fun openCameraPreview() {
         if (cameraDevice != null) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -220,6 +234,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Tạo [CameraCaptureSession] và gửi yêu cầu lặp lại để hiển thị hình ảnh camera lên [TextureView]. */
     @Suppress("DEPRECATION")
     private fun startPreviewSession(camera: CameraDevice) {
         val surfaceTexture = textureCameraPreview.surfaceTexture ?: return
@@ -248,6 +263,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Đóng phiên chụp và giải phóng thiết bị camera hiện tại. */
     private fun closeCamera() {
         try {
             captureSession?.close()
@@ -258,6 +274,7 @@ class CameraScannerActivity : AppCompatActivity() {
         }
     }
 
+    /** Chuyển sang [LookupActivity] với từ khóa đã chọn/nhập và đóng màn hình quét. */
     private fun openLookupWithWord(rawWord: String) {
         val query = rawWord.trim()
         if (query.isEmpty()) {
@@ -272,11 +289,13 @@ class CameraScannerActivity : AppCompatActivity() {
         finish()
     }
 
+    /** Giải phóng camera khi Activity tạm dừng để tiết kiệm pin và nhường tài nguyên cho hệ thống. */
     override fun onPause() {
         super.onPause()
         closeCamera()
     }
 
+    /** Mở lại preview camera (nếu đang bật và có quyền) và đồng bộ UI khi quay lại màn hình. */
     override fun onResume() {
         super.onResume()
         if (session.cameraEnabled && hasCameraPermission() && textureCameraPreview.isAvailable) {

@@ -60,6 +60,9 @@ class OfflineSession(context: Context) {
         get() = prefs.getBoolean(KEY_DARK_MODE, false)
         set(value) = prefs.edit().putBoolean(KEY_DARK_MODE, value).apply()
 
+    /**
+     * Lưu thông tin phiên đăng nhập vào SharedPreferences khi người dùng đăng nhập thành công.
+     */
     fun saveLoginSession(email: String, fullname: String, role: String, remember: Boolean) {
         prefs.edit()
             .putString(KEY_USER_EMAIL, email)
@@ -70,6 +73,9 @@ class OfflineSession(context: Context) {
             .apply()
     }
 
+    /**
+     * Khởi tạo phiên dùng thử ở chế độ Khách Offline (vai trò GUEST).
+     */
     fun startGuestSession() {
         prefs.edit()
             .putString(KEY_USER_EMAIL, GUEST_EMAIL)
@@ -79,23 +85,34 @@ class OfflineSession(context: Context) {
             .apply()
     }
 
+    /**
+     * Đăng xuất khỏi phiên hiện tại (giữ lại email/tùy chọn nếu người dùng đã chọn ghi nhớ).
+     */
     fun logout() {
         prefs.edit()
             .putBoolean(KEY_IS_LOGGED_IN, false)
             .apply()
     }
 
+    /**
+     * Lấy mốc thời gian (ms) lần cuối tài khoản [email] đổi tên hiển thị.
+     */
     fun getLastNameEditTime(email: String): Long =
         prefs.getLong(lastNameEditKey(email), 0L)
 
+    /**
+     * Lưu mốc thời gian (ms) lần cuối tài khoản [email] đổi tên hiển thị để giới hạn tần suất đổi tên.
+     */
     fun setLastNameEditTime(email: String, timeMillis: Long) {
         prefs.edit().putLong(lastNameEditKey(email), timeMillis).apply()
     }
 
+    /** Tạo khóa SharedPreferences duy nhất theo email (chuẩn hóa chữ thường). */
     private fun lastNameEditKey(email: String): String =
         "$KEY_LAST_NAME_EDIT_PREFIX${email.trim().lowercase()}"
 
     companion object {
+        // Tên file SharedPreferences và các khóa cấu hình phiên/cài đặt
         private const val PREFS_NAME = "app_prefs"
         private const val KEY_CURRENT_ROLE = "CURRENT_ROLE"
         private const val KEY_USER_EMAIL = "USER_EMAIL"

@@ -33,26 +33,26 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var btnSaveTop: TextView
     private lateinit var btnSubmitWord: AppCompatButton
 
-    // Inputs
+    // Ô nhập liệu từ vựng, phiên âm và các trường mở rộng
     private lateinit var tilWord: TextInputLayout
     private lateinit var etWord: TextInputEditText
     private lateinit var btnSpeakWord: FrameLayout
     private lateinit var tilPhonetic: TextInputLayout
     private lateinit var etPhonetic: TextInputEditText
 
-    // Part of speech chips
+    // Chip chọn loại từ (Danh từ, Động từ, Tính từ, ...)
     private lateinit var chipPosNoun: TextView
     private lateinit var chipPosVerb: TextView
     private lateinit var chipPosAdj: TextView
     private lateinit var chipPosAdv: TextView
     private lateinit var chipPosIdiom: TextView
 
-    // CEFR level chips
+    // Chip chọn cấp độ CEFR (A, B, C)
     private lateinit var chipLevelA: TextView
     private lateinit var chipLevelB: TextView
     private lateinit var chipLevelC: TextView
 
-    // Meaning & Context
+    // Ngữ nghĩa, ví dụ, mẹo ghi nhớ và từ liên quan
     private lateinit var tilMeaning: TextInputLayout
     private lateinit var etMeaning: TextInputEditText
     private lateinit var tilExample: TextInputLayout
@@ -66,7 +66,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var tilCollocations: TextInputLayout
     private lateinit var etCollocations: TextInputEditText
 
-    // Topic Cards
+    // Thẻ chọn chủ đề lưu từ
     private lateinit var cardTopicIT: LinearLayout
     private lateinit var cardTopicComm: LinearLayout
     private lateinit var cardTopicIELTS: LinearLayout
@@ -82,6 +82,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
+    /** Khởi tạo màn hình, kết nối SQLite/SharedPreferences và khởi tạo TextToSpeech. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -149,6 +150,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         const val EXTRA_PREFILL_WORD = "EXTRA_PREFILL_WORD"
     }
 
+    /** Thiết lập khoảng đệm cho thanh trạng thái và thanh điều hướng hệ thống. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -177,7 +179,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Part of speech
+        // Chọn loại từ (Part of speech)
         val posChips = listOf(chipPosNoun, chipPosVerb, chipPosAdj, chipPosAdv, chipPosIdiom)
         posChips.forEach { chip ->
             chip.setOnClickListener {
@@ -194,7 +196,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // CEFR levels
+        // Chọn cấp độ CEFR
         val levelChips = listOf(chipLevelA, chipLevelB, chipLevelC)
         levelChips.forEach { chip ->
             chip.setOnClickListener {
@@ -211,7 +213,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Topic Cards
+        // Chọn chủ đề lưu vào sổ tay
         val topics = mapOf(
             cardTopicIT to "Chuyên ngành IT",
             cardTopicComm to "Giao tiếp hàng ngày",
@@ -260,6 +262,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val mnemonic = etMnemonic.text?.toString()?.trim().orEmpty()
         val synonyms = etSynonyms.text?.toString()?.trim().orEmpty()
         val antonyms = etAntonyms.text?.toString()?.trim().orEmpty()
+        // Chuẩn hóa danh sách collocations phân tách bằng dấu '|' để lưu gọn trong SQLite
         val collocations = etCollocations.text?.toString()
             ?.split("|", ",", "\n")
             ?.map { it.trim() }
@@ -284,6 +287,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
 
+        // Kiểm tra trùng lặp từ vựng trong SQLite trước khi thêm mới
         val existingWord = db.getWordByName(word)
         if (existingWord != null) {
             val dupMsg = getString(R.string.err_word_duplicate, existingWord.word)
@@ -335,6 +339,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         finish()
     }
 
+    /** Callback khi engine TextToSpeech khởi tạo xong; thiết lập giọng US hoặc UK từ [OfflineSession]. */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -343,6 +348,7 @@ class AddWordActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Dừng và giải phóng tài nguyên TextToSpeech khi hủy Activity. */
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()

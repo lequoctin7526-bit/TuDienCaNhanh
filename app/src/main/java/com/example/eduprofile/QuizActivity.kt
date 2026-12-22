@@ -25,6 +25,12 @@ import com.example.eduprofile.data.FloatingBottomNavHelper
 import com.example.eduprofile.data.OfflineSession
 import java.util.Locale
 
+/**
+ * Màn hình Quiz Nhanh (trắc nghiệm 4 đáp án) hoạt động hoàn toàn Offline:
+ * - Đọc danh sách từ vựng từ SQLite ([AppDatabaseHelper]) để sinh câu hỏi trắc nghiệm.
+ * - Cộng điểm XP và số lượt ôn tập trực tiếp vào SQLite theo email trong [OfflineSession] (SharedPreferences).
+ * - Tích hợp [TextToSpeech] (TTS) phát âm từ vựng theo giọng đọc (US/UK) đã cấu hình.
+ */
 class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     data class QuizQuestion(
@@ -89,6 +95,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
+    /** Khởi tạo Activity, kết nối SQLite/SharedPreferences, sinh bộ câu hỏi và khởi tạo TTS. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -107,6 +114,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         loadQuestion(currentIndex)
     }
 
+    /** Ánh xạ toàn bộ thành phần giao diện từ layout `activity_quiz.xml`. */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainQuiz)
         bottomNavContainer = findViewById(R.id.bottomNavContainer)
@@ -146,6 +154,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /** Thiết lập khoảng đệm an toàn cho thanh trạng thái và thanh điều hướng nổi. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -158,10 +167,14 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Đọc từ vựng từ SQLite (`db.getNotebookWords()`) và sinh tối đa 8 câu hỏi trắc nghiệm 4 lựa chọn.
+     */
     private fun initData() {
         questionList.clear()
         val allWords = db.getNotebookWords()
         if (allWords.size >= 4) {
+            // Lấy tối đa 8 từ làm câu hỏi, mỗi câu chọn ngẫu nhiên 3 nghĩa sai (distractors)
             val selected = allWords.take(8)
             selected.forEach { target ->
                 val distractors = allWords
@@ -169,6 +182,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     .shuffled()
                     .take(3)
                     .map { it.meaning }
+                // Trộn đáp án đúng với 3 đáp án nhiễu rồi lưu lại vị trí đáp án đúng
                 val options = (distractors + target.meaning).shuffled()
                 val correctIdx = options.indexOf(target.meaning)
                 questionList.add(
@@ -185,6 +199,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         progressBarSession.max = maxOf(1, questionList.size)
     }
 
+    /** Gán sự kiện chuyển chế độ, phát âm từ, chọn đáp án và điều hướng Bottom Navigation. */
     private fun setEvent() {
         tabModeFlashcard.setOnClickListener {
             startActivity(Intent(this, FlashcardActivity::class.java))
@@ -244,6 +259,9 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Hiển thị câu hỏi tại vị trí [index]; nếu hết câu hỏi thì chuyển sang màn hình tổng kết.
+     */
     private fun loadQuestion(index: Int) {
         if (index < 0 || index >= questionList.size) {
             showCompletionScreen()
@@ -255,6 +273,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val q = questionList[index]
 
+        // Cập nhật phụ đề tiến độ và chạy animation thanh ProgressBar
         tvHeaderSubtitle.text = "Thuật toán lặp lại ngắt quãng SM-2 • Thẻ ${index + 1}/${questionList.size}"
         val oldProgress = progressBarSession.progress
         val targetProgress = index + 1
@@ -272,6 +291,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvOption3.text = q.options[2]
         tvOption4.text = q.options[3]
 
+        // Tạo hiệu ứng trượt nhẹ lần lượt cho 4 thẻ đáp án
         val optionLayouts = listOf(layoutOption1, layoutOption2, layoutOption3, layoutOption4)
         optionLayouts.forEachIndexed { i, layout ->
             layout.animate().cancel()
@@ -288,6 +308,11 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         speakCurrentWord()
     }
 
+    /**
+     * Xử lý khi người dùng chọn một đáp án ([selectedIndex]):
+     * - Đúng: tô xanh, cộng 10 XP và 1 lượt ôn tập vào SQLite (`db.addUserProgress`), sau 1.2s chuyển câu.
+     * - Sai: tô đỏ kèm hiệu ứng rung, làm nổi bật đáp án đúng, ghi nhận 1 lượt ôn tập vào SQLite, sau 1.8s chuyển câu.
+     */
     private fun onOptionSelected(selectedIndex: Int) {
         if (isAnswerSelected || currentIndex !in questionList.indices) return
         isAnswerSelected = true
@@ -347,6 +372,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Khôi phục giao diện và trạng thái thu phóng mặc định cho cả 4 thẻ đáp án. */
     private fun resetOptionStyles() {
         val optionLayouts = listOf(layoutOption1, layoutOption2, layoutOption3, layoutOption4)
         val optionTexts = listOf(tvOption1, tvOption2, tvOption3, tvOption4)
@@ -361,6 +387,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Cập nhật huy hiệu điểm XP hiện tại, kèm hiệu ứng phóng to nhẹ nếu [animated] = true. */
     private fun updateScoreDisplay(animated: Boolean) {
         tvQuizBadgeScore.text = "TRẮC NGHIỆM QUIZ • ĐIỂM: $scoreXP"
         if (animated) {
@@ -373,6 +400,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Ẩn thẻ câu hỏi và hiển thị thẻ tổng kết điểm XP, độ chính xác cuối phiên Quiz. */
     private fun showCompletionScreen() {
         cardQuizContainer.visibility = View.GONE
         cardCompletion.animate().cancel()
@@ -397,6 +425,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvHeaderSubtitle.text = "Đã hoàn thành toàn bộ ${questionList.size} câu hỏi (Lưu SQLite)"
     }
 
+    /** Đặt lại trạng thái phiên Quiz, sinh bộ câu hỏi mới từ SQLite và quay về câu đầu tiên. */
     private fun restartQuiz() {
         handler.removeCallbacksAndMessages(null)
         currentIndex = 0
@@ -420,6 +449,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .start()
     }
 
+    /** Phát âm từ vựng hiện tại qua TTS theo giọng đọc (`US`/`UK`) lưu trong [OfflineSession]. */
     private fun speakCurrentWord() {
         if (!isTtsReady || currentIndex !in questionList.indices) return
         val word = questionList[currentIndex].word
@@ -427,6 +457,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts?.speak(word, TextToSpeech.QUEUE_FLUSH, null, "QuizWord_${System.currentTimeMillis()}")
     }
 
+    /** Callback khi khởi tạo TextToSpeech hoàn tất; thiết lập ngôn ngữ theo cấu hình giọng đọc. */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -437,6 +468,7 @@ class QuizActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Hủy các callback đang chờ, dừng animation và giải phóng tài nguyên TextToSpeech. */
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         cardCompletion.animate().cancel()

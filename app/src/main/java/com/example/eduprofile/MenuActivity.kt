@@ -24,6 +24,16 @@ import com.example.eduprofile.data.OfflineSession
 import com.example.eduprofile.reminder.ReminderHelper
 import com.google.android.material.materialswitch.MaterialSwitch
 
+/**
+ * Màn hình Menu trượt (Drawer Menu) của ứng dụng.
+ *
+ * Chức năng chính:
+ * - Hiển thị hồ sơ tóm tắt, chuỗi ngày học (streak) và tiến độ mục tiêu từ SQLite ([AppDatabaseHelper]).
+ * - Điều hướng nhanh tới các chức năng học tập, quản trị CMS và xuất dữ liệu từ vựng ra file CSV.
+ * - Quản lý các cài đặt cục bộ lưu trong [OfflineSession] (SharedPreferences):
+ *   chế độ Offline, nhắc học hàng ngày (xin quyền `POST_NOTIFICATIONS`),
+ *   Camera quét từ (xin quyền `CAMERA`) và Dark Mode ([AppCompatDelegate]).
+ */
 class MenuActivity : AppCompatActivity() {
 
     private lateinit var menuRoot: View
@@ -64,8 +74,10 @@ class MenuActivity : AppCompatActivity() {
 
     private lateinit var db: AppDatabaseHelper
     private lateinit var session: OfflineSession
+    // Cờ tránh kích hoạt listener của Switch khi đang đồng bộ dữ liệu lên UI
     private var isBindingUi = false
 
+    // Launcher xin quyền thông báo (Android 13+): lưu cài đặt vào OfflineSession và đặt lịch nhắc
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -82,6 +94,7 @@ class MenuActivity : AppCompatActivity() {
         }
     }
 
+    // Launcher xin quyền Camera: cập nhật trạng thái vào OfflineSession (SharedPreferences)
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -96,6 +109,9 @@ class MenuActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Khởi tạo giao diện drawer menu, kết nối SQLite ([AppDatabaseHelper]) và [OfflineSession].
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -110,6 +126,9 @@ class MenuActivity : AppCompatActivity() {
         setEvent()
     }
 
+    /**
+     * Ánh xạ các view trong layout `activity_menu`.
+     */
     private fun setControl() {
         menuRoot = findViewById(R.id.menuRoot)
         drawerContainer = findViewById(R.id.drawerContainer)
@@ -144,6 +163,9 @@ class MenuActivity : AppCompatActivity() {
         tvMenuProjectLink = findViewById(R.id.tvMenuProjectLink)
     }
 
+    /**
+     * Căn lề trên/dưới cho vùng cuộn menu theo kích thước system bars.
+     */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(menuRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -152,8 +174,13 @@ class MenuActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Đọc dữ liệu người dùng từ SQLite và trạng thái cài đặt từ [OfflineSession] (SharedPreferences)
+     * để hiển thị lên header và các công tắc (Switch).
+     */
     private fun bindOfflineMenuData() {
         isBindingUi = true
+        // Đọc thông tin học viên, streak và tiến độ hôm nay từ SQLite
         val user = db.getUserByEmail(session.currentUserEmail)
         tvMenuUserName.text = user?.fullname ?: session.currentUserName
         tvMenuUserSub.text = "${user?.level ?: "Offline"} • SQLite Mode"
@@ -165,6 +192,7 @@ class MenuActivity : AppCompatActivity() {
         pbMenuStreak.max = maxOf(1, goal)
         pbMenuStreak.progress = minOf(reviewed, pbMenuStreak.max)
 
+        // Đồng bộ trạng thái các switch từ SharedPreferences và kiểm tra quyền Camera thực tế
         switchOffline.isChecked = session.offlineModeEnabled
         switchReminder.isChecked = session.reminderEnabled
         val camActive = session.cameraEnabled && CameraPermissionHelper.hasCameraPermission(this)
@@ -174,6 +202,9 @@ class MenuActivity : AppCompatActivity() {
         isBindingUi = false
     }
 
+    /**
+     * Thiết lập sự kiện click cho các mục điều hướng, xuất CSV, bật/tắt cài đặt, đăng xuất và nút Back.
+     */
     private fun setEvent() {
         btnMenuClose.setOnClickListener {
             closeMenuWithAnimation()
@@ -203,6 +234,7 @@ class MenuActivity : AppCompatActivity() {
             startActivity(Intent(this, StatsActivity::class.java))
         }
 
+        // Xuất toàn bộ từ vựng trong SQLite ra file CSV tại thư mục Documents của app
         menuItemExport.setOnClickListener {
             val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
             val (file, count) = db.exportWordsToCsv(exportDir)
@@ -217,6 +249,7 @@ class MenuActivity : AppCompatActivity() {
             switchOffline.isChecked = !switchOffline.isChecked
         }
 
+        // Lưu lựa chọn chế độ Offline vào SharedPreferences (OfflineSession)
         switchOffline.setOnCheckedChangeListener { _, isChecked ->
             session.offlineModeEnabled = isChecked
             val msg = if (isChecked) {
@@ -231,6 +264,7 @@ class MenuActivity : AppCompatActivity() {
             switchReminder.isChecked = !switchReminder.isChecked
         }
 
+        // Bật/tắt nhắc học: kiểm tra quyền thông báo trước khi đặt lịch qua ReminderHelper
         switchReminder.setOnCheckedChangeListener { _, isChecked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             if (isChecked) {
@@ -256,6 +290,7 @@ class MenuActivity : AppCompatActivity() {
             CameraPermissionHelper.requestCameraAndOpenScanner(this, session, requestCameraPermission)
         }
 
+        // Bật/tắt Camera quét từ: kiểm tra quyền CAMERA và lưu trạng thái vào OfflineSession
         switchCameraMenu.setOnCheckedChangeListener { _, isChecked ->
             if (isBindingUi) return@setOnCheckedChangeListener
             if (isChecked) {
@@ -278,6 +313,7 @@ class MenuActivity : AppCompatActivity() {
             switchDarkMode.isChecked = !switchDarkMode.isChecked
         }
 
+        // Lưu chế độ Sáng/Tối vào OfflineSession và áp dụng ngay qua AppCompatDelegate
         switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
             session.darkModeEnabled = isChecked
             if (isChecked) {
@@ -294,6 +330,7 @@ class MenuActivity : AppCompatActivity() {
             startActivity(Intent(this, AdminCmsActivity::class.java))
         }
 
+        // Xóa phiên đăng nhập trong SharedPreferences và quay về màn hình Login
         menuItemLogout.setOnClickListener {
             session.logout()
             showAppNotice("Đã đăng xuất khỏi tài khoản")
@@ -314,6 +351,9 @@ class MenuActivity : AppCompatActivity() {
         })
     }
 
+    /**
+     * Đóng menu kèm hiệu ứng trượt sang trái.
+     */
     private fun closeMenuWithAnimation() {
         finish()
         @Suppress("DEPRECATION")

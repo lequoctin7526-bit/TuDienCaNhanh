@@ -40,6 +40,12 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
 
+/**
+ * Màn hình Tài khoản & Cài đặt (Offline):
+ * - Đọc và cập nhật thông tin hồ sơ, ảnh đại diện/ảnh nền ([ProfileMediaHelper]), mật khẩu trong SQLite ([AppDatabaseHelper]).
+ * - Lưu các tùy chọn phiên, giọng đọc TTS (US/UK), nhắc nhở ôn tập và trạng thái Camera vào SharedPreferences ([OfflineSession]).
+ * - Quản lý quyền Runtime (`POST_NOTIFICATIONS`, `CAMERA`), phát âm thử qua [TextToSpeech] và xuất từ điển ra file `.CSV`/`.JSON`.
+ */
 class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // Containers
@@ -115,6 +121,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * Sao chép và nén ảnh đã chọn vào bộ nhớ nội bộ ở luồng nền, sau đó cập nhật đường dẫn vào SQLite.
+     */
     private fun handlePickedMedia(uri: android.net.Uri, kind: String, maxDimensionPx: Int) {
         val email = session.currentUserEmail
         Thread {
@@ -171,6 +180,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Khởi tạo Activity, nạp dữ liệu hồ sơ Offline, gán sự kiện và khởi tạo TextToSpeech. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -190,6 +200,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
     }
 
+    /** Ánh xạ toàn bộ View từ layout `activity_profile.xml`. */
     private fun setControl() {
         mainRoot = findViewById(R.id.mainProfile)
         scrollContainer = findViewById(R.id.scrollContainer)
@@ -234,6 +245,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         navAccount = findViewById(R.id.navAccount)
     }
 
+    /** Thiết lập khoảng đệm an toàn cho thanh trạng thái và thanh điều hướng nổi. */
     private fun setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -247,11 +259,15 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Đồng bộ lại thông tin hồ sơ và trạng thái quyền mỗi khi quay lại màn hình. */
     override fun onResume() {
         super.onResume()
         bindOfflineProfile()
     }
 
+    /**
+     * Đọc thông tin người dùng từ SQLite và các cài đặt từ [OfflineSession] (SharedPreferences) để hiển thị lên UI.
+     */
     private fun bindOfflineProfile() {
         isBindingUi = true
         val user = db.getUserByEmail(session.currentUserEmail)
@@ -289,6 +305,10 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         isBindingUi = false
     }
 
+    /**
+     * Gán sự kiện cho các nút sửa hồ sơ/ảnh, chuyển giọng đọc TTS, công tắc nhắc nhở/Camera (kèm xin quyền),
+     * xuất CSV/JSON, đổi mật khẩu, đăng xuất và Bottom Navigation.
+     */
     private fun setEvent() {
         btnTopMenu.setOnClickListener {
             startActivity(Intent(this, MenuActivity::class.java))
@@ -407,6 +427,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Cập nhật màu sắc và nền cho hai nút chọn giọng đọc Mỹ (US) và Anh (UK). */
     private fun updateVoicePillsUI(isUS: Boolean) {
         if (isUS) {
             pillVoiceUS.setBackgroundResource(R.drawable.bg_pill_voice_active)
@@ -421,6 +442,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Lưu lựa chọn giọng đọc (`US`/`UK`) vào [OfflineSession] và phát câu mẫu qua TTS. */
     private fun setVoiceAccent(isUS: Boolean) {
         isVoiceUS = isUS
         session.voiceAccent = if (isUS) "US" else "UK"
@@ -434,6 +456,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showAppNotice(if (isUS) "Đã chọn giọng đọc chuẩn Mỹ (US)" else "Đã chọn giọng đọc chuẩn Anh (UK)")
     }
 
+    /** Lưu tên hiển thị hoặc đường dẫn ảnh đại diện/ảnh nền mới vào SQLite và SharedPreferences. */
     private fun saveProfileMedia(
         newName: String? = null,
         newAvatarPath: String? = null,
@@ -448,6 +471,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         bindOfflineProfile()
     }
 
+    /** Hiển thị hộp thoại chọn ảnh từ thư viện hoặc khôi phục ảnh mặc định cho avatar/ảnh nền. */
     private fun showMediaActionDialog(isCover: Boolean) {
         val title = if (isCover) "Chỉnh sửa ảnh nền hồ sơ" else "Chỉnh sửa ảnh đại diện"
         val items = arrayOf(
@@ -469,6 +493,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    /** Xóa file ảnh cục bộ hiện tại và đặt lại đường dẫn ảnh rỗng trong SQLite. */
     private fun resetMediaToDefault(isCover: Boolean) {
         val user = db.getUserByEmail(session.currentUserEmail)
         if (isCover) {
@@ -481,6 +506,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showAppNotice("Đã xóa và đưa về mặc định hệ thống!")
     }
 
+    /**
+     * Hiển thị hộp thoại chỉnh sửa tên và ảnh hồ sơ; kiểm tra giới hạn 7 ngày giữa các lần đổi tên qua [OfflineSession].
+     */
     private fun showEditProfileDialog() {
         val user = db.getUserByEmail(session.currentUserEmail)
         val currentName = user?.fullname ?: session.currentUserName
@@ -550,6 +578,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    /** Hiển thị hộp thoại chọn giờ nhắc ôn tập hàng ngày hoặc gửi thông báo thử (có kiểm tra quyền `POST_NOTIFICATIONS`). */
     private fun showReminderOptionsDialog() {
         val options = arrayOf(
             "Chọn giờ nhắc hàng ngày (${formatTime(session.reminderHour, session.reminderMinute)})",
@@ -590,9 +619,11 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    /** Định dạng giờ và phút thành chuỗi `HH:mm`. */
     private fun formatTime(hour: Int, minute: Int): String =
         String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
 
+    /** Hiển thị hộp thoại xuất toàn bộ từ điển ra file `.CSV` hoặc dữ liệu SM-2 ra `.JSON` từ SQLite. */
     private fun showExportDialog() {
         val options = arrayOf("Xuất toàn bộ từ điển (.CSV)", "Xuất dữ liệu ôn tập SM-2 (.JSON)")
         val exportDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: filesDir
@@ -610,6 +641,9 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    /**
+     * Hiển thị hộp thoại đổi mật khẩu: kiểm tra mật khẩu cũ, độ dài tối thiểu 6 ký tự và cập nhật trong SQLite.
+     */
     private fun showChangePasswordDialog() {
         if (session.currentRole == "GUEST") {
             showAppNotice("Chế độ Khách không có mật khẩu. Vui lòng đăng ký tài khoản!")
@@ -663,6 +697,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         builder.show()
     }
 
+    /** Hiển thị hộp thoại xác nhận đăng xuất, xóa phiên trong [OfflineSession] và quay về [LoginActivity]. */
     private fun showLogoutConfirmDialog() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Đăng xuất")
@@ -679,6 +714,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .show()
     }
 
+    /** Callback khi khởi tạo TextToSpeech hoàn tất; thiết lập ngôn ngữ theo cấu hình US/UK. */
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val locale = if (session.voiceAccent == "UK") Locale.UK else Locale.US
@@ -687,6 +723,7 @@ class ProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Hủy các callback đang chờ và giải phóng tài nguyên TextToSpeech khi đóng Activity. */
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         tts?.stop()
